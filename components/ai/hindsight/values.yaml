@@ -12,7 +12,7 @@ api:
     TZ: America/New_York
     # Extraction/consolidation/mental-model-refresh LLM: vLLM on spark (continuous batching).
     # Ollama hardcodes qwen35moe to 1 slot, so its backlog serialized into ~120s timeouts.
-    # Interactive reflect stays on the hosted hub below.
+    # Interactive reflect prefers the hosted hub below, with failover to spark.
     HINDSIGHT_API_LLM_PROVIDER: "openai"
     HINDSIGHT_API_LLM_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
     HINDSIGHT_API_LLM_BASE_URL: "http://spark.a113.internal:8000/v1"
@@ -25,7 +25,7 @@ api:
     HINDSIGHT_API_WORKER_RETAIN_RESERVED_SLOTS: "4"
     # Background batch extraction/consolidation can exceed the 120s default on big
     # batches even with continuous batching. Raise only these; interactive reflect
-    # stays at its own 30s on the hosted hub.
+    # stays at its own 30s on the hosted primary; the fallback has its own timeout.
     HINDSIGHT_API_RETAIN_LLM_TIMEOUT: "600"
     HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT: "600"
     # Speed up backlog drain: measured 2026-11-14, a retain-style extraction call
@@ -50,6 +50,16 @@ api:
     # Reflect on the hosted inference hub (OpenAI-compatible), same creds pattern as embeddings. Non-reasoning instruct variant: reasoning models overshoot the per-call read timeout.
     HINDSIGHT_API_REFLECT_LLM_PROVIDER: "openai"
     HINDSIGHT_API_REFLECT_LLM_MODEL: "nvidia/qwen/qwen3-next-80b-a3b-instruct"
+    # Fail over immediately; retry the primary after a 5m cooldown that doubles on later failures.
+    HINDSIGHT_API_REFLECT_LLM_MAX_RETRIES: "0"
+    HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT: "1"
+    HINDSIGHT_API_REFLECT_LLM_1_PROVIDER: "openai"
+    HINDSIGHT_API_REFLECT_LLM_1_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
+    HINDSIGHT_API_REFLECT_LLM_1_BASE_URL: "http://spark.a113.internal:8000/v1"
+    HINDSIGHT_API_REFLECT_LLM_1_TIMEOUT: "90"
+    HINDSIGHT_API_REFLECT_LLM_1_MAX_RETRIES: "0"
+    HINDSIGHT_API_REFLECT_LLM_1_EXTRA_BODY: '{"chat_template_kwargs":{"enable_thinking":false}}'
+    HINDSIGHT_API_REFLECT_LLM_STRATEGY: '{"mode":"failover","cooldown_seconds":300}'
     # low=1 iteration skips forced retrieval entirely (empty answers) — 2 is the minimum viable: retrieve then synthesize. low budget = 2 iterations (~20s, fits pi's auto-hook cap); high-budget tool reflects get 8.
     HINDSIGHT_API_REFLECT_MAX_ITERATIONS: "4"
     # Embeddings: NVIDIA inference hub.
