@@ -40,6 +40,8 @@ api:
     # ~99 big backlog batches died on the default 3600s task wall-clock cap.
     # 4h covers the largest old documents while the backlog drains.
     HINDSIGHT_API_RETAIN_WALL_TIMEOUT: "14400"
+    # Retry transient vLLM failures up to five times (chart default: three).
+    HINDSIGHT_API_WORKER_MAX_RETRIES: "5"
     # Redact secrets/PII before storing in new banks (raw chunks otherwise keep them verbatim).
     HINDSIGHT_API_DEFAULT_BANK_TEMPLATE: '{"version":"1","bank":{"memory_defense":{"enabled":true,"rules":[{"on":"sensitive_data","action":"redact"}]}}}'
     # Mental-model refresh kept dying at the 300s default while the retain
