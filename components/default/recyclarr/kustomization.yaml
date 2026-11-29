@@ -5,7 +5,6 @@ kind: Kustomization
 namespace: default
 resources:
   - ./externalsecret.yaml
-  - ./service-monitor.yaml
 components:
   - ../../volsync-system/volsync-replication
 configMapGenerator:
