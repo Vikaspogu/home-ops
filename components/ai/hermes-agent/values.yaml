@@ -4,7 +4,7 @@ controllers:
     strategy: Recreate
     annotations:
       configmap.reloader.stakater.com/reload: hermes-agent-config
-      secret.reloader.stakater.com/reload: hermes-agent-secret
+      secret.reloader.stakater.com/reload: hermes-agent-secret,hermes-agent-a2a-secret
     pod:
       automountServiceAccountToken: false
       securityContext:
@@ -151,6 +151,9 @@ controllers:
               periodSeconds: 15
               timeoutSeconds: 5
               failureThreshold: 3
+        ports:
+          - name: a2a
+            containerPort: 9900
         args:
         - gateway
         - run
@@ -177,6 +180,10 @@ controllers:
           # In-cluster reachable for hermes-companion (configmap platforms.api_server extra.host is the canonical setting; env aligned to avoid drift — config wins upstream).
           API_SERVER_HOST: "0.0.0.0"
           API_SERVER_PORT: "8642"
+          A2A_HOST: "0.0.0.0"
+          A2A_PORT: "9900"
+          A2A_PUBLIC_URL: "https://hermes-a2a.${CLUSTER_DOMAIN}"
+          A2A_TRUSTED_PEERS: "pi"
           HINDSIGHT_API_URL: http://hindsight-api.ai.svc.cluster.local:8888
           # Separate bank so scheduled-job turns stay out of the coding agents' global bank.
           HINDSIGHT_BANK_ID: hermes
@@ -184,6 +191,9 @@ controllers:
         envFrom:
         - secretRef:
             name: hermes-agent-secret
+        - secretRef:
+            name: hermes-agent-a2a-secret
+            optional: false
         resources:
           requests:
             cpu: 100m
@@ -200,9 +210,11 @@ service:
         port: *dashboardPort
       webapp:
         port: 9120
-      # api_server platform — consumed by hermes-companion only (NetworkPolicy scopes it).
+      # api_server platform — companion API; existing access remains unrestricted.
       api:
         port: 8642
+      a2a:
+        port: 9900
 persistence:
   app-data:
     existingClaim: hermes-agent
