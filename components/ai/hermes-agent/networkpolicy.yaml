@@ -1,0 +1,32 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hermes-agent-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/controller: app
+      app.kubernetes.io/instance: hermes-agent
+      app.kubernetes.io/name: hermes-agent
+  policyTypes:
+    - Ingress
+  ingress:
+    # Preserve existing dashboard, webapp, and companion API access.
+    - ports:
+        - protocol: TCP
+          port: 9119
+        - protocol: TCP
+          port: 9120
+        - protocol: TCP
+          port: 8642
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ${GATEWAY_NAMESPACE}
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: ${GATEWAY_EXTERNAL}
+      ports:
+        - protocol: TCP
+          port: 9900

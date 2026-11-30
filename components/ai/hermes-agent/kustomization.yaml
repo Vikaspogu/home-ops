@@ -6,7 +6,9 @@ resources:
   - ./namespace.yaml
   - ./configmap.yaml
   - ./externalsecret.yaml
+  - ./externalsecret-a2a.yaml
   - ./http-route.yaml
+  - ./networkpolicy.yaml
 components:
   - ../../volsync-system/volsync-replication
 

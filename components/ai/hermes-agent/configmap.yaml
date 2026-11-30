@@ -258,6 +258,11 @@ data:
     gateway:
       # Upstream default "pair" DMs strangers a pairing code; "decline" sends one polite refusal then goes silent.
       unauthorized_dm_behavior: decline
+      platforms:
+        a2a:
+          enabled: true
+          extra:
+            port: 9900
     platforms:
       telegram:
         extra:
@@ -298,6 +303,9 @@ data:
         - vision
         - web
       telegram: *platform-toolsets
+      a2a:
+        - memory
+        - session_search
     known_plugin_toolsets:
       cli: &known-plugin-toolsets
         - paperless-approval
