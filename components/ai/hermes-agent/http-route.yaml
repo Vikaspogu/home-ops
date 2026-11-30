@@ -34,10 +34,10 @@ metadata:
     app.kubernetes.io/instance: hermes-agent
     app.kubernetes.io/name: hermes-agent
   annotations:
-    external-dns.kubernetes.io/target: "external.${CLUSTER_DOMAIN}"
+    external-dns.kubernetes.io/target: "internal.${CLUSTER_DOMAIN}"
 spec:
   parentRefs:
-    - name: ${GATEWAY_EXTERNAL}
+    - name: ${GATEWAY_NAME}
       namespace: ${GATEWAY_NAMESPACE}
       sectionName: https
   hostnames: ["hermes-webapp.${CLUSTER_DOMAIN}"]
@@ -61,10 +61,10 @@ metadata:
     app.kubernetes.io/instance: hermes-agent
     app.kubernetes.io/name: hermes-agent
   annotations:
-    external-dns.kubernetes.io/target: "external.${CLUSTER_DOMAIN}"
+    external-dns.kubernetes.io/target: "internal.${CLUSTER_DOMAIN}"
 spec:
   parentRefs:
-    - name: ${GATEWAY_EXTERNAL}
+    - name: ${GATEWAY_NAME}
       namespace: ${GATEWAY_NAMESPACE}
       sectionName: https
   hostnames: ["hermes-a2a.${CLUSTER_DOMAIN}"]

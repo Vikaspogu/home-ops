@@ -26,7 +26,7 @@ spec:
               kubernetes.io/metadata.name: ${GATEWAY_NAMESPACE}
           podSelector:
             matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: ${GATEWAY_EXTERNAL}
+              gateway.envoyproxy.io/owning-gateway-name: ${GATEWAY_NAME}
       ports:
         - protocol: TCP
           port: 9900
