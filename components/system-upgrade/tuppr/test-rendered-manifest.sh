@@ -16,6 +16,12 @@ fail() {
   exit 1
 }
 
+readonly TALOS_RENOVATE_PACKAGE="ghcr.io/siderolabs/talos"
+readonly TALOS_RENOVATE_ANNOTATION="# renovate: datasource=docker depName=${TALOS_RENOVATE_PACKAGE}"
+grep -Fxq "${TALOS_RENOVATE_ANNOTATION}" "${TALENV_FILE}" || fail "talenv must track the upstream Talos release image"
+grep -Fxq "    ${TALOS_RENOVATE_ANNOTATION}" "${UPGRADE_COMPONENT}/talos-upgrade.yaml" || fail "TalosUpgrade must track the same upstream Talos release image"
+[[ "$(grep -Fc "\"matchPackageNames\": [\"${TALOS_RENOVATE_PACKAGE}\"]" "${ROOT_DIR}/.github/renovate.json5")" == "2" ]] || fail "Talos grouping and approval rules must track the upstream Talos release image"
+
 kustomize build "${NAMESPACE_COMPONENT}" >"${manifest}"
 [[ "$(yq ea -r '[select(.kind == "Namespace" and .metadata.name == "system-upgrade")] | length' "${manifest}")" == "1" ]] || fail "system-upgrade Namespace missing or ambiguous"
 
