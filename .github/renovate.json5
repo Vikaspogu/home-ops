@@ -56,15 +56,20 @@
     {
       "description": ["Talos Group"],
       "groupName": "Talos",
-      "matchPackagePatterns": [
-        "siderolabs/talosctl",
-        "siderolabs/installer"
-      ],
+      "matchPackageNames": ["ghcr.io/siderolabs/talos"],
       "matchDatasources": ["docker"],
       "group": {
         "commitMessageTopic": "{{{groupName}}} group"
       },
-      "separateMinorPatch": true
+      "separateMinorPatch": true,
+      "automerge": false
+    },
+    {
+      "description": ["Require approval for Talos minor and major updates"],
+      "matchPackageNames": ["ghcr.io/siderolabs/talos"],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["minor", "major"],
+      "dependencyDashboardApproval": true
     },
   {
     "description": ["OpenShell bundle: gateway and supervisor must move together"],
