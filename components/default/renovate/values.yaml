@@ -18,7 +18,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/renovatebot/renovate
-          tag: "45.8.0@sha256:cf88f568070fb220dfda1d7d8bda17a4a75f3b1a17e99e332e89e68b31138475"
+          tag: "45.12.1@sha256:2b85a6298319d2e1261293e00cec9009cbf47915f69828219e7c87c1b861f8ce"
         env:
           RENOVATE_CONFIG_FILE: /config/config.js
           LOG_LEVEL: info
