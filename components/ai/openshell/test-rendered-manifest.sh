@@ -49,5 +49,7 @@ kustomize build --enable-helm "${OPENSHELL_COMPONENT}" >"${manifest}"
   || fail "OpenShell must not render a nondeterministic credential-encryption Secret"
 [[ "$(yq ea -r 'select(.kind == "ExternalSecret" and .metadata.name == "openshell-db") | .spec.target.template.data."key-encryption-key"' "${manifest}")" == "{{ .OPENSHELL_CREDENTIAL_KEY_ENCRYPTION_KEY }}" ]] \
   || fail "OpenShell ExternalSecret must project the credential-encryption key"
+[[ "$(yq ea -r 'select(.kind == "PersistentVolumeClaim" and .metadata.name == "openshell-state") | .metadata.annotations."argocd.argoproj.io/sync-options"' "${manifest}")" == "Delete=false,Prune=false" ]] \
+  || fail "OpenShell state PVC must survive Argo CD application deletion"
 
-printf 'PASS: rendered OpenShell 0.1.4 config and stable credential storage are consistent\n'
+printf 'PASS: rendered OpenShell 0.1.4 config, stable credential storage, and state retention are consistent\n'
