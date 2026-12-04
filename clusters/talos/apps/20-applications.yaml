@@ -615,14 +615,6 @@ applications:
           - name: VOLSYNC_SCHEDULE
             value: "7 4,10,16,22 * * *"
 
-  openshell:
-    annotations:
-      argocd.argoproj.io/sync-wave: "10"
-    destination:
-      namespace: ai
-    source:
-      path: components/ai/openshell
-
   ivan-personal-service:
     annotations:
       argocd.argoproj.io/sync-wave: "20"

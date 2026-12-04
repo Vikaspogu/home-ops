@@ -6,7 +6,6 @@ ignore: |
   .vscode/
   *.sops.*
   **/charts/**
-  components/ai/openshell/vendor/**
   ansible/roles/xanmanning.k3s/
 
 extends: default
