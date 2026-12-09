@@ -114,7 +114,8 @@ spec:
       template:
         spec:
           restartPolicy: Never
-          # Reuses the PreSync hook's ServiceAccount; its Role carries the union of verbs both jobs need (get, create, delete datavolumes).
+          serviceAccountName: golden-image-presync
+          # Uses the golden-image-presync ServiceAccount; its Role carries the union of verbs both jobs need (get, create, delete datavolumes).
           containers:
             - name: reconcile-golden-image
               image: docker.io/curlimages/curl:8.24.0
