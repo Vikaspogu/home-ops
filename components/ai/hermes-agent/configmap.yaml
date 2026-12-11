@@ -6,8 +6,8 @@ metadata:
 data:
   config.yaml: |-
     model:
-      default: gpt-6-sol
-      provider: openai-codex
+      default: gcp/google/gemini-4-neon
+      provider: inference-hub
       # Clear the old custom route retained by the PVC merge.
       api_key: ""
       base_url: ""
