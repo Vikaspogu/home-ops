@@ -9,7 +9,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/bigthundersr/onstar2mqtt
-          tag: 2.12.0@sha256:9dbb6f1bfb6fd93fa974ff97b6b083aba4f6a8bfb7c135f9b0ed9b59157ea0ef
+          tag: 2.13.0@sha256:e385fabd7b5ebcea43c923544186313373c935de74c69295fe104f7ff8b37274
         envFrom:
           - secretRef:
               name: onstar2mqtt
