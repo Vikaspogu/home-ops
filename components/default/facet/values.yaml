@@ -1,0 +1,129 @@
+---
+controllers:
+  app:
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    pod:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups: [100]
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      app:
+        image:
+          repository: ghcr.io/ncoevoet/facet
+          tag: 1.33.0@sha256:ea367f01190c546679e8d9d39df3013604038323e159d684c922c0dee4cfdb02
+        # Keep credentials and session keys in memory. Restarts reset sessions and settings, while reviews stay in SQLite.
+        command: ["/bin/sh", "-ec"]
+        args:
+          - |
+            if [ ! -s /run/facet/scoring_config.json ]; then
+              echo "Facet needs distinct, nonempty viewer and editing passwords in 1Password" >&2
+              exit 1
+            fi
+            umask 077
+            cp /run/facet/scoring_config.json /config/scoring_config.json
+            exec python viewer.py --production
+        env:
+          FACET_CONFIG: /config/scoring_config.json
+          FACET_VRAM_PROFILE: legacy
+          DB_PATH: /app/data/photo_scores_pro.db
+          OMP_NUM_THREADS: "4"
+          TZ: America/New_York
+        probes:
+          readiness: &health
+            enabled: true
+            custom: true
+            spec:
+              httpGet: &httpGet
+                path: /health
+                port: &port 5000
+              periodSeconds: 15
+              timeoutSeconds: 5
+              failureThreshold: 6
+          liveness: *health
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: *httpGet
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 500m
+            memory: 8Gi
+          limits:
+            cpu: "6"
+            memory: 16Gi
+
+service:
+  app:
+    ports:
+      http:
+        port: *port
+
+persistence:
+  data:
+    existingClaim: facet
+    globalMounts:
+      - path: /app/data
+        subPath: data
+      - path: /home/facet
+        subPath: home
+      - path: /app/pretrained_models
+        subPath: pretrained_models
+  # The chart’s nfs shorthand omits readOnly on the volume itself.
+  personal:
+    type: custom
+    volumeSpec:
+      nfs:
+        server: synology.a113.internal
+        path: /volume1/homes/vikaspogu/Photos
+        readOnly: true
+    globalMounts:
+      - path: /data/photos/Personal
+        readOnly: true
+  shared:
+    type: custom
+    volumeSpec:
+      nfs:
+        server: synology.a113.internal
+        path: /volume1/photo
+        readOnly: true
+    globalMounts:
+      - path: /data/photos/Shared
+        readOnly: true
+  settings:
+    type: secret
+    name: facet-secret
+    globalMounts:
+      - path: /run/facet
+        readOnly: true
+  config:
+    type: emptyDir
+    medium: Memory
+    globalMounts:
+      - path: /config
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+  shm:
+    type: emptyDir
+    medium: Memory
+    sizeLimit: 2Gi
+    globalMounts:
+      - path: /dev/shm

@@ -97,6 +97,28 @@ applications:
           - name: VOLSYNC_SCHEDULE
             value: "26 0,6,12,18 * * *"
 
+  facet:
+    annotations:
+      argocd.argoproj.io/sync-wave: "20"
+    destination:
+      namespace: default
+    source:
+      path: components/default/facet
+      plugin:
+        env:
+          - name: STORAGE_CLASS
+            value: ceph-block
+          - name: VOLSYNC_STORAGE_CLASS
+            value: ceph-block-volsync
+          - name: VOLUME_SNAPSHOT_CLASS
+            value: csi-ceph-blockpool
+          - name: VOLSYNC_CAPACITY
+            value: 50Gi
+          - name: VOLSYNC_CACHE_CAPACITY
+            value: 12Gi
+          - name: VOLSYNC_SCHEDULE
+            value: "33 4,10,16,22 * * *"
+
   filebrowser:
     annotations:
       argocd.argoproj.io/sync-wave: "20"
