@@ -6,6 +6,8 @@ controllers:
       reloader.stakater.com/auto: "true"
     pod:
       automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: k8s-4-dell
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -19,21 +21,31 @@ controllers:
       app:
         image:
           repository: ghcr.io/ncoevoet/facet
-          tag: 1.33.0@sha256:ea367f01190c546679e8d9d39df3013604038323e159d684c922c0dee4cfdb02
+          tag: 1.33.0-cuda@sha256:2bb3aca511c84d0b400a46a65ffa04a99e130b03796c9b3bbc6d73871e361ea3
         # Keep credentials and session keys in memory. Restarts reset sessions and settings, while reviews stay in SQLite.
-        command: ["/bin/sh", "-ec"]
+        command: ["python", "-c"]
         args:
           - |
-            if [ ! -s /run/facet/scoring_config.json ]; then
-              echo "Facet needs distinct, nonempty viewer and editing passwords in 1Password" >&2
-              exit 1
-            fi
-            umask 077
-            cp /run/facet/scoring_config.json /config/scoring_config.json
-            exec python viewer.py --production
+            import json, os, sys
+            from pathlib import Path
+            import torch
+
+            source = Path("/run/facet/scoring_config.json")
+            if not source.is_file() or not source.stat().st_size:
+                sys.exit("Facet needs distinct, nonempty viewer and editing passwords in 1Password")
+            config = json.loads(source.read_bytes())
+            # Kubernetes can assign the 2 GiB GT 1030 instead. Keep the gallery available without starting CPU scans.
+            if not torch.cuda.is_available() or torch.cuda.get_device_name(0) != "NVIDIA GeForce RTX 3060":
+                print("RTX 3060 unavailable, disabling Facet scans until the next pod restart", file=sys.stderr)
+                config["viewer"]["features"]["show_scan_button"] = False
+                os.environ.update(CUDA_VISIBLE_DEVICES="", FACET_VRAM_PROFILE="legacy")
+            os.umask(0o077)
+            Path(os.environ["FACET_CONFIG"]).write_text(json.dumps(config))
+            os.execv(sys.executable, [sys.executable, "viewer.py", "--production"])
         env:
           FACET_CONFIG: /config/scoring_config.json
-          FACET_VRAM_PROFILE: legacy
+          # Use the smaller GPU profile because Jellyfin also transcodes on the RTX 3060.
+          FACET_VRAM_PROFILE: 8gb
           DB_PATH: /app/data/photo_scores_pro.db
           OMP_NUM_THREADS: "4"
           TZ: America/New_York
@@ -65,9 +77,11 @@ controllers:
           requests:
             cpu: 500m
             memory: 8Gi
+            nvidia.com/gpu: 1
           limits:
             cpu: "6"
             memory: 16Gi
+            nvidia.com/gpu: 1
 
 service:
   app:
