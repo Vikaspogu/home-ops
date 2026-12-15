@@ -1,6 +1,6 @@
 # Official Hindsight chart using the shared barman-backed CNPG pgvector17 cluster; docs: https://hindsight.vectorize.io/developer/installation
 
-# hindsight-secret supplies the DB password, tenant key, NVIDIA embeddings key/base URL, and dummy Ollama LLM key.
+# hindsight-secret supplies the DB password, tenant key, and dummy local Spark LLM/embedding keys.
 existingSecret: hindsight-secret
 # Accepted chart deviations: the internal-only UI pod receives DB/tenant secrets, and chart-wide writable root filesystems are required by Next.js; revisit before public exposure.
 
@@ -10,22 +10,18 @@ podAnnotations:
 api:
   env:
     TZ: America/New_York
-    # Extraction/consolidation/mental-model-refresh LLM: vLLM on spark (continuous batching).
-    # Ollama hardcodes qwen35moe to 1 slot, so its backlog serialized into ~120s timeouts.
-    # Interactive reflect prefers the hosted hub below, with failover to spark.
+    # Extraction, consolidation, mental-model-refresh, and interactive reflect all run on vLLM on Spark.
     HINDSIGHT_API_LLM_PROVIDER: "openai"
     HINDSIGHT_API_LLM_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
     HINDSIGHT_API_LLM_BASE_URL: "http://spark.a113.internal:8000/v1"
-    HINDSIGHT_API_LLM_MAX_CONCURRENT: "8" # global room; per-op caps below reserve slots for reflect
-    HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT: "4" # MTP doubled engine headroom; 4 slots to drain the backlog faster
+    # Reserve 2 of 12 global slots for interactive reflect so background batches (6+2+2=10) never starve it.
+    HINDSIGHT_API_LLM_MAX_CONCURRENT: "12"
+    HINDSIGHT_API_RETAIN_LLM_MAX_CONCURRENT: "6"
     HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT: "2"
     HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT: "2"
-    # Consolidation tasks held 9/10 worker slots while waiting on their 2 LLM slots,
-    # so retains sat pending. Reserve worker slots to match the retain LLM cap.
-    HINDSIGHT_API_WORKER_RETAIN_RESERVED_SLOTS: "4"
-    # Background batch extraction/consolidation can exceed the 120s default on big
-    # batches even with continuous batching. Raise only these; interactive reflect
-    # stays at its own 30s on the hosted primary; the fallback has its own timeout.
+    # Match reserved worker slots to the retain LLM cap (leaving 4 of 10 worker slots for consolidation and mental-model refresh).
+    HINDSIGHT_API_WORKER_RETAIN_RESERVED_SLOTS: "6"
+    # Background batch extraction/consolidation can exceed 120s on big batches, so raise only those while interactive reflect keeps its own 90s timeout.
     HINDSIGHT_API_RETAIN_LLM_TIMEOUT: "600"
     HINDSIGHT_API_CONSOLIDATION_LLM_TIMEOUT: "600"
     # Speed up backlog drain: measured 2026-11-14, a retain-style extraction call
@@ -47,24 +43,20 @@ api:
     # Mental-model refresh kept dying at the 300s default while the retain
     # backlog saturated the GPU. 30min covers slow periods.
     HINDSIGHT_API_MENTAL_MODEL_REFRESH_WALL_TIMEOUT: "1800"
-    # Reflect on the hosted inference hub (OpenAI-compatible), same creds pattern as embeddings. Non-reasoning instruct variant: reasoning models overshoot the per-call read timeout.
+    # Reflect on local vLLM on Spark with thinking disabled for fast interactive synthesis.
     HINDSIGHT_API_REFLECT_LLM_PROVIDER: "openai"
-    HINDSIGHT_API_REFLECT_LLM_MODEL: "nvidia/qwen/qwen3-next-80b-a3b-instruct"
-    # Fail over immediately; retry the primary after a 5m cooldown that doubles on later failures.
-    HINDSIGHT_API_REFLECT_LLM_MAX_RETRIES: "0"
-    HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT: "1"
-    HINDSIGHT_API_REFLECT_LLM_1_PROVIDER: "openai"
-    HINDSIGHT_API_REFLECT_LLM_1_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
-    HINDSIGHT_API_REFLECT_LLM_1_BASE_URL: "http://spark.a113.internal:8000/v1"
-    HINDSIGHT_API_REFLECT_LLM_1_TIMEOUT: "90"
-    HINDSIGHT_API_REFLECT_LLM_1_MAX_RETRIES: "0"
-    HINDSIGHT_API_REFLECT_LLM_1_EXTRA_BODY: '{"chat_template_kwargs":{"enable_thinking":false}}'
-    HINDSIGHT_API_REFLECT_LLM_STRATEGY: '{"mode":"failover","cooldown_seconds":300}'
+    HINDSIGHT_API_REFLECT_LLM_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
+    HINDSIGHT_API_REFLECT_LLM_BASE_URL: "http://spark.a113.internal:8000/v1"
+    HINDSIGHT_API_REFLECT_LLM_TIMEOUT: "90"
+    HINDSIGHT_API_REFLECT_LLM_MAX_RETRIES: "2"
+    HINDSIGHT_API_REFLECT_LLM_MAX_CONCURRENT: "2"
+    HINDSIGHT_API_REFLECT_LLM_EXTRA_BODY: '{"chat_template_kwargs":{"enable_thinking":false}}'
     # low=1 iteration skips forced retrieval entirely (empty answers) — 2 is the minimum viable: retrieve then synthesize. low budget = 2 iterations (~20s, fits pi's auto-hook cap); high-budget tool reflects get 8.
     HINDSIGHT_API_REFLECT_MAX_ITERATIONS: "4"
-    # Embeddings: NVIDIA inference hub.
+    # Embeddings: self-hosted Qwen3-Embedding-0.6B (1024 dims) on DGX Spark vLLM.
     HINDSIGHT_API_EMBEDDINGS_PROVIDER: "openai"
-    HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL: "nvidia/qwen/qwen3-embedding-0.6b"
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL: "Qwen/Qwen3-Embedding-0.6B"
+    HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL: "http://spark.a113.internal:8001/v1"
     HINDSIGHT_API_EMBEDDINGS_OPENAI_DIMENSIONS: "1024"
     # RRF fusion only — local MiniLM reranking was CPU-starving recall under concurrent reflects.
     HINDSIGHT_API_ENABLE_RERANKING: "true"
