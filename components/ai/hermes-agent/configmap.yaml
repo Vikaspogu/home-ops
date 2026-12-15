@@ -6,8 +6,8 @@ metadata:
 data:
   config.yaml: |-
     model:
-      default: gcp/google/gemini-4-neon
-      provider: inference-hub
+      default: gpt-6.3-astra
+      provider: openai-codex
       # Clear the old custom route retained by the PVC merge.
       api_key: ""
       base_url: ""
@@ -17,12 +17,9 @@ data:
     approvals:
       mode: manual
     providers:
-      # The PVC merge keeps removed keys, so null disables the old Spark endpoint.
+      # The PVC merge keeps removed keys, so null disables removed endpoints.
       spark: null
-      inference-hub:
-        base_url: "${HERMES_BASE_URL}"
-        key_env: HERMES_API_KEY
-        api_mode: chat_completions
+      inference-hub: null
     image_gen:
       provider: openai-codex
       model: gpt-image-2
@@ -94,11 +91,11 @@ data:
       provider: openai
       speed: 1.0
       openai:
-        model: openai/openai/gpt-4o-mini-tts
-        voice: alloy
+        model: kokoro
+        voice: af_heart
         speed: 1.0
-        base_url: "${HERMES_BASE_URL}"
-        api_key: "${HERMES_API_KEY}"
+        base_url: "http://spark.a113.internal:8880/v1"
+        api_key: "no-key-required"
       edge:
         voice: en-US-AriaNeural
         speed: 1.0
@@ -235,7 +232,7 @@ data:
         - paperless-approval
         - disk-cleanup
         - rtk-rewrite
-        - web/ihub_search
+        - web/searxng
         - security-guidance
         - talk-desktop
         - hermes-pwa
@@ -248,7 +245,7 @@ data:
           client_id: "${TREK_OAUTH_CLIENT_ID}"
           client_secret: "${TREK_OAUTH_CLIENT_SECRET}"
     web:
-      search_backend: ihub
+      search_backend: searxng
     webapp:
       enabled: true
       # ArgoCD envsub preserves the inner POD_IP for Hermes to expand at runtime.

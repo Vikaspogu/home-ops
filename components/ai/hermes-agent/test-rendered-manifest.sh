@@ -21,7 +21,7 @@ query() {
 assert_env() {
   local name="$1" expected="$2"
   [[ "$(ENV_NAME="${name}" EXPECTED="${expected}" query '[select(.kind == "Deployment" and .metadata.name == "hermes-agent") | .spec.template.spec.containers[] | select(.name == "app") | .env[] | select(.name == strenv(ENV_NAME) and .value == strenv(EXPECTED))] | length')" == "1" ]] \
-    || { printf 'FAIL: Hermes A2A env %s must be %s\n' "${name}" "${expected}" >&2; exit 1; }
+    || { printf 'FAIL: Hermes app env %s must be %s\n' "${name}" "${expected}" >&2; exit 1; }
 }
 
 assert_env A2A_HOST 0.0.0.0
@@ -60,4 +60,18 @@ assert_env A2A_TRUSTED_PEERS pi
 [[ "$(query 'select(.kind == "NetworkPolicy" and .metadata.name == "hermes-agent-ingress") | .spec.podSelector.matchLabels | @json')" == "$(query 'select(.kind == "Service" and .metadata.name == "hermes-agent") | .spec.selector | @json')" ]] \
   || { printf 'FAIL: NetworkPolicy must select the same pods as the Hermes Service\n' >&2; exit 1; }
 
-printf 'PASS: rendered Hermes A2A auth, port, and internal-only routes are configured\n'
+[[ "$(query '[select(.kind == "ConfigMap" and .metadata.name == "hermes-agent-config") | .data."config.yaml" | from_yaml | .model | select(.default == "gpt-6.3-astra" and .provider == "openai-codex")] | length')" == "1" ]] \
+  || { printf 'FAIL: Hermes default model must be gpt-6.3-astra on openai-codex\n' >&2; exit 1; }
+[[ "$(query '[select(.kind == "ConfigMap" and .metadata.name == "hermes-agent-config") | .data."config.yaml" | from_yaml | .providers | select(has("inference-hub") and ."inference-hub" == null)] | length')" == "1" ]] \
+  || { printf 'FAIL: Hermes providers.inference-hub must be explicitly nulled for PVC merge cleanup\n' >&2; exit 1; }
+[[ "$(query '[select(.kind == "ConfigMap" and .metadata.name == "hermes-agent-config") | .data."config.yaml" | from_yaml | .tts.openai | select(.model == "kokoro" and .voice == "af_heart" and .base_url == "http://spark.a113.internal:8880/v1" and .api_key == "no-key-required")] | length')" == "1" ]] \
+  || { printf 'FAIL: Hermes TTS must target local Spark Kokoro\n' >&2; exit 1; }
+[[ "$(query '[select(.kind == "ConfigMap" and .metadata.name == "hermes-agent-config") | .data."config.yaml" | from_yaml | select(.web.search_backend == "searxng" and (.plugins.enabled | contains(["web/searxng"])) and (.plugins.enabled | contains(["web/ihub_search"]) | not))] | length')" == "1" ]] \
+  || { printf 'FAIL: Hermes web search must use web/searxng instead of web/ihub_search\n' >&2; exit 1; }
+assert_env SEARXNG_URL 'http://searxng.ai.svc.cluster.local:8080'
+[[ "$(query '[select(.kind == "ExternalSecret" and .metadata.name == "hermes-agent") | .spec.dataFrom[] | select(.extract.key == "inference-hub")] | length')" == "0" ]] \
+  || { printf 'FAIL: Hermes ExternalSecret must not depend on inference-hub\n' >&2; exit 1; }
+[[ "$(query '[select(.kind == "ExternalSecret" and .metadata.name == "hermes-agent") | .spec.target.template.data | select(has("HERMES_API_KEY") or has("INFERENCE_HUB_API_KEY") or has("HERMES_BASE_URL"))] | length')" == "0" ]] \
+  || { printf 'FAIL: Hermes ExternalSecret must not inject retired Inference Hub keys\n' >&2; exit 1; }
+
+printf 'PASS: rendered Hermes A2A, Codex model, SearXNG search, Spark TTS, and secret removal are configured\n'
