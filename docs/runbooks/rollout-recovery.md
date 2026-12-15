@@ -27,10 +27,8 @@ Both latest job attempts exited with code 134 after exhausting the JavaScript he
 Run from the repository root:
 
 ```bash
-bash scripts/test-rollout-recovery.sh filebrowser
-bash scripts/test-rollout-recovery.sh kubechecks
-bash scripts/test-rollout-recovery.sh renovate
-bash clusters/talos/apps/test-rendered-manifest.sh
+bash scripts/kubeconform.sh
+bash scripts/verify-repo.sh
 git diff --check
 ```
 

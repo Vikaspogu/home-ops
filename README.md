@@ -62,16 +62,11 @@ Run the same core checks used by CI:
 
 ```bash
 bash scripts/kubeconform.sh
-
-for test in scripts/test-*-rendered-manifest.sh; do
-  bash "$test"
-done
-
-bash scripts/audit-app-template-policy.sh
+bash scripts/verify-repo.sh
 pre-commit run --all-files
 ```
 
-`kubeconform.sh` renders Helm-backed Kustomizations before schema validation. Rendered-manifest scripts enforce workload-specific contracts. The app-template policy audit rejects unpinned images; resource and security-context findings remain report-only until reviewed exceptions are recorded.
+`kubeconform.sh` renders Helm-backed Kustomizations in parallel, validates schemas, blocks rendered `Ingress` objects, and rejects duplicate `HTTPRoute` host/path entries. `verify-repo.sh` enforces whole-repo ArgoCD/VolSync policies, orphan detection, image pinning, and Tuppr/Rook-Ceph safety guards.
 
 ## Common operations
 
