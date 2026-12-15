@@ -110,5 +110,10 @@ kustomize build --enable-helm "${ROOT_DIR}/components/rook-ceph/rook-ceph-cluste
 [[ "$(yq ea -r 'select(.kind == "CephCluster" and .metadata.name == "rook-ceph") | .spec.healthCheck.muteHealthWarning | to_entries | map(select(.value.policy == "mute") | .key) | sort | join(",")' "${ceph_manifest}")" == "AUTH_INSECURE_CLIENT_KEY_TYPE,AUTH_INSECURE_KEYS_ALLOWED,AUTH_INSECURE_KEYS_CREATABLE" ]] ||
   fail "Rook-Ceph muted health warnings must match the exact 3 legacy-client warnings (CVE service-key warning must stay unmuted)"
 
+# 6. Facet must only enable scans on its intended GPU.
+kustomize build --enable-helm "${ROOT_DIR}/components/default/facet" |
+  yq -N -o=json -I=0 'select(.kind == "Deployment" or .kind == "ExternalSecret")' |
+  python3 -I "${ROOT_DIR}/scripts/test-facet-gpu.py"
+
 printf 'PASS: verified %s Argo apps, %s VolSync schedules, zero orphans/untagged images, Tuppr sync, and Rook-Ceph guards\n' \
   "${app_count}" "${volsync_count}"
