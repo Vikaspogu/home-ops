@@ -8,6 +8,23 @@ server:
   public_instance: false
 
 search:
+  default_lang: "en-US"
   formats:
     - html
     - json
+
+# Keep upstream engine waits bounded for interactive search callers.
+outgoing:
+  request_timeout: 3.0
+  max_request_timeout: 8.0
+
+engines:
+  # Google returns access denied from this egress IP; disabling avoids wasted wait time.
+  - name: google
+    disabled: true
+  # Yahoo returns clean general results alongside default DuckDuckGo, Brave, and Startpage.
+  - name: yahoo
+    disabled: false
+  # Include Wikipedia in results[] so JSON-only clients like Hermes see encyclopedia hits.
+  - name: wikipedia
+    display_type: ["infobox", "list"]
