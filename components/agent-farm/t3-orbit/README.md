@@ -10,14 +10,9 @@ uses the existing root DataVolume `acac5578e380aa52-root`, cloud-init Secret
 `acac5578e380aa52-cloudinit` and home PVC `513beaaa839505f4-home`. The guest
 mounts the third disk at `/home/agent`. Git cannot recreate their contents.
 
-Back up both disks and the cloud-init Secret before adoption. The VM owns its
-root DataVolume and both disks have a Delete reclaim policy. Never delete the
-VM to move it. Server-side apply leaves the existing clone template alone.
-
-During adoption the portal loses write access to VMs, disks, Services and
-Secrets. Use Git for VM changes. Before retiring the portal, verify the VM
-UID, both bound claims, T3 and SSH. Confirm that Argo CD tracks the two
-portal-only Services under `agent-farm` so they leave with that application.
+The existing VM owns the root DataVolume. Both disks have a Delete reclaim
+policy. Keep backups of both disks and the cloud-init Secret. The Argo CD
+deletion guards cover the VM and namespace, not their contents.
 
 The VM requires BMI2. A KubeVirt restart from outside the guest picks a
 compatible node and interrupts active sessions. Check the node with

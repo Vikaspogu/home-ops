@@ -86,36 +86,3 @@ spec:
             helm:
               name: controllers.app.containers.app.image.repository
               tag: controllers.app.containers.app.image.tag
-    - namePattern: "agent-farm"
-      writeBackConfig:
-        method: "git:secret:argo-system/git-creds"
-        gitConfig:
-          branch: main
-          writeBackTarget: "helmvalues:./values.yaml"
-      images:
-        - alias: agent-farm-api
-          imageName: "gitea.${CLUSTER_DOMAIN}/vpogu/agent-farm-api"
-          manifestTargets:
-            helm:
-              name: controllers.api.containers.app.image.repository
-              tag: controllers.api.containers.app.image.tag
-        - alias: agent-farm-web
-          imageName: "gitea.${CLUSTER_DOMAIN}/vpogu/agent-farm-web"
-          manifestTargets:
-            helm:
-              name: controllers.web.containers.app.image.repository
-              tag: controllers.web.containers.app.image.tag
-    # Keep the golden workspace image in a separate Application so it can use kustomization write-back.
-    - namePattern: "agent-farm-images"
-      writeBackConfig:
-        method: "git:secret:argo-system/git-creds"
-        gitConfig:
-          branch: main
-          writeBackTarget: "kustomization:./"
-      images:
-        # Update the DataVolume registry URL tag through its kustomization images override.
-        - alias: agent-farm-ubuntu
-          imageName: "gitea.${CLUSTER_DOMAIN}/vpogu/agent-farm-ubuntu"
-          manifestTargets:
-            kustomize:
-              name: "docker://gitea.${CLUSTER_DOMAIN}/vpogu/agent-farm-ubuntu"

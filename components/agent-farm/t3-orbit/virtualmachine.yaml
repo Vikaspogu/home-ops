@@ -9,11 +9,6 @@ spec:
   runStrategy: Always
   # Leave the existing root clone template under its original field manager.
   template:
-    metadata:
-      # Retain the portal Service and ingress selectors until the portal is retired.
-      labels:
-        agent-farm.io/workspace: acac5578e380aa52
-        app.kubernetes.io/managed-by: agent-farm
     spec:
       domain:
         cpu:
@@ -47,16 +42,8 @@ spec:
               ports:
                 - name: ssh
                   port: 22
-                - name: pi-control
-                  port: 30142
                 - name: t3code
                   port: 3773
-                - name: web-ui-legacy
-                  port: 30141
-                - name: artifacts
-                  port: 30143
-                - name: vscode
-                  port: 8080
       networks:
         - name: default
           pod: {}
