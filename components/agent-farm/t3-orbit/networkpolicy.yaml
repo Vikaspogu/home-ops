@@ -5,7 +5,7 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      agent-farm.io/workspace: acac5578e380aa52
+      vm.kubevirt.io/name: acac5578e380aa52
   policyTypes: [Ingress]
   ingress:
     - from:
@@ -18,3 +18,7 @@ spec:
       ports:
         - protocol: TCP
           port: 3773
+    # Preserve the existing workspace SSH policy for direct, key-authenticated connections.
+    - ports:
+        - protocol: TCP
+          port: 22
