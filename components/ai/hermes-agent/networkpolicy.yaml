@@ -27,4 +27,6 @@ spec:
               gateway.envoyproxy.io/owning-gateway-name: ${GATEWAY_NAME}
       ports:
         - protocol: TCP
+          port: 9120
+        - protocol: TCP
           port: 9900

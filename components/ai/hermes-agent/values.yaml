@@ -141,12 +141,17 @@ controllers:
             custom: true
             spec:
               exec:
-                command: ["curl", "-fsS", "http://127.0.0.1:8642/health"]
+                command:
+                  - sh
+                  - -ec
+                  - curl -fsS http://127.0.0.1:8642/health >/dev/null && curl -fsS "http://$(printenv POD_IP):9120/api/health" >/dev/null
               initialDelaySeconds: 15
               periodSeconds: 15
               timeoutSeconds: 5
               failureThreshold: 3
         ports:
+          - name: webapp
+            containerPort: &webappPort 9120
           - name: a2a
             containerPort: 9900
         args:
@@ -156,6 +161,10 @@ controllers:
           PATH: /usr/local/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           HOME: /opt/data
           HERMES_HOME: /opt/data
+          POD_IP:
+            valueFrom:
+              fieldRef:
+                fieldPath: status.podIP
           XDG_CONFIG_HOME: /opt/data/.config
           XDG_DATA_HOME: /opt/data/.local/share
           XDG_CACHE_HOME: /opt/data/.cache
@@ -200,6 +209,8 @@ service:
     ports:
       dashboard:
         port: *dashboardPort
+      webapp:
+        port: *webappPort
       # api_server platform — companion API; existing access remains unrestricted.
       api:
         port: 8642

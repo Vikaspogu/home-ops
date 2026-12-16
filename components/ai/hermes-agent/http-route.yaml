@@ -29,6 +29,34 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  name: hermes-agent-webapp
+  labels:
+    app.kubernetes.io/instance: hermes-agent
+    app.kubernetes.io/name: hermes-agent
+  annotations:
+    external-dns.kubernetes.io/target: "internal.${CLUSTER_DOMAIN}"
+spec:
+  parentRefs:
+    - name: ${GATEWAY_NAME}
+      namespace: ${GATEWAY_NAMESPACE}
+      sectionName: https
+  hostnames: ["hermes-webapp.${CLUSTER_DOMAIN}"]
+  # Expose only the WebSocket + ticket endpoints for headless clients (T3 Code); the browser UI lives on hermes.${CLUSTER_DOMAIN}.
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /api/ws
+        - path:
+            type: Exact
+            value: /api/webapp/socket-ticket
+      backendRefs:
+        - name: hermes-agent
+          port: 9120
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
   name: hermes-agent-a2a
   labels:
     app.kubernetes.io/instance: hermes-agent
