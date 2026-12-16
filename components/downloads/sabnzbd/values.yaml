@@ -23,6 +23,8 @@ controllers:
           - sh
           - -c
           - |
+            # SABnzbd 5.2+ returns 403 for Envoy-proxied requests unless verify_xff_header is on; configs from 4.3-4.5 kept that release's default of 0.
+            if [ -f /config/sabnzbd.ini ]; then sed -i 's/^verify_xff_header *=.*/verify_xff_header = 1/' /config/sabnzbd.ini; fi
             chown -R 1000:1000 /config
             chown -R 1000:1000 /nfs-nas-pvc/downloads/complete /nfs-nas-pvc/downloads/incomplete 2>/dev/null || true
         securityContext:
