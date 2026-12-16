@@ -5,12 +5,6 @@ resources:
   - externalsecret.yaml
   - rbac.yaml
   - task-pods-egress-cnp.yaml
-  - http-route.yaml
-  - http-route-workspaces.yaml
-  - http-route-auth.yaml
-  - backendtrafficpolicy.yaml
-  - reference-grant.yaml
-  - workspace-services.yaml
 helmCharts:
   - name: app-template
     releaseName: agent-farm

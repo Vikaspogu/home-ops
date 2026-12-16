@@ -1,4 +1,7 @@
-# Hermes Companion — Authentik (no Authentik changes needed)
+# Hermes Companion Authentik configuration (retired)
+
+This historical runbook describes the retired Companion. The Agent Farm gateway
+routes and cross-namespace grant it relied on have been removed.
 
 Verified live (2026-10-04): the companion is covered by the household's
 **domain-level forward-auth provider** already managed in homelab-orchestrator
@@ -26,7 +29,7 @@ Authentik and back, sharing the domain session with every other proxied app.
 1. **Outer gate** — Envoy Gateway `SecurityPolicy` extAuth on the HTTPRoute
    (`components/ai/hermes-companion/http-route.yaml`): forwards the cookie to
    `ak-outpost-agent-farm:9000` (`/outpost.goauthentik.io/auth/envoy`, the cross-ns
-   backendRef is permitted by `components/agent-farm/app/reference-grant.yaml`),
+   backendRef used the former Agent Farm ReferenceGrant),
    passes `X-Authentik-Username` to the app, and the route strips client-supplied
    `X-Authentik-*` headers via RequestHeaderModifier. Unauthenticated → 302 login.
 2. **Inner gate** — the companion gateway itself validates the session cookie against

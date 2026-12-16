@@ -1,13 +1,15 @@
-# CDI imports immutable golden workspace images once; workspaces clone them and ArgoCD Image Updater owns the kustomization tag pin.
 ---
 apiVersion: cdi.kubevirt.io/v1beta1
 kind: DataVolume
 metadata:
   name: agent-farm-ubuntu-base
+  annotations:
+    # Preserve the clone source and its PVC when agent-farm-images retires.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   source:
     registry:
-      url: docker://gitea.a113.casa/vpogu/agent-farm-ubuntu
+      url: docker://gitea.a113.casa/vpogu/agent-farm-ubuntu:20261119160156-b8395d2-oci
       secretRef: gitea-registry-cdi
   storage:
     accessModes:
