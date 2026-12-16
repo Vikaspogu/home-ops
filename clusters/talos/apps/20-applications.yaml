@@ -661,6 +661,7 @@ applications:
     source:
       path: components/ai/agent-sandbox
 
+  # Keep the namespace under its original Argo CD owner to protect the T3 VM and its disks.
   agent-farm-foundation:
     annotations:
       argocd.argoproj.io/sync-wave: "05"
@@ -668,24 +669,6 @@ applications:
       namespace: agent-farm
     source:
       path: components/agent-farm/foundation
-
-  agent-farm-images:
-    annotations:
-      argocd.argoproj.io/sync-wave: "19"
-      # Compare the frozen URL locally so CDI cannot reject a dry run before Argo CD reports drift.
-      argocd.argoproj.io/compare-options: ServerSideDiff=false
-    destination:
-      namespace: agent-farm
-    source:
-      path: components/agent-farm/images
-
-  agent-farm:
-    annotations:
-      argocd.argoproj.io/sync-wave: "20"
-    destination:
-      namespace: agent-farm
-    source:
-      path: components/agent-farm/app
 
   hermes-agent:
     annotations:

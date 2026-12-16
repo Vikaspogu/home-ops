@@ -10,14 +10,23 @@ uses the existing root DataVolume `acac5578e380aa52-root`, cloud-init Secret
 `acac5578e380aa52-cloudinit` and home PVC `513beaaa839505f4-home`. The guest
 mounts the third disk at `/home/agent`. Git cannot recreate their contents.
 
-Back up both disks and the cloud-init Secret before adoption. The VM owns its
-root DataVolume and both disks have a Delete reclaim policy. Never delete the
-VM to move it. Server-side apply leaves the existing clone template alone.
+The existing VM owns the root DataVolume. Both disks have a Delete reclaim
+policy. Never delete the VM to move it. Keep backups of both disks and the
+cloud-init Secret.
 
-The VM's original clone template references `agent-farm-ubuntu-base`. Keep that
-20Gi DataVolume and its PVC after the image application retires. Before removing
-`agent-farm-images`, verify the live DataVolume has `Prune=false,Delete=false`
-and the golden image reconciler has stopped.
+Keep the original 20Gi clone source `agent-farm-ubuntu-base` and its PVC.
+Before removing `agent-farm-images`, verify the live DataVolume has
+`Prune=false,Delete=false` and the golden image reconciler has stopped.
+Retire the Authentik outpost before removing its Kubernetes permissions.
+
+The portal removal also retires the `gitea-registry-cdi` Secret. The completed
+import and VM use the existing PVCs. If a future import is separately approved,
+restore only the `gitea-registry-cdi` ExternalSecret from
+`cfd1198f:components/agent-farm/app/externalsecret.yaml` in `agent-farm` and
+verify it is Ready. Leave the existing DataVolumes and claims intact.
+
+The VM template forwards only SSH and T3. The running instance can retain
+the old ports until its next restart. Network policies limit access meanwhile.
 
 The VM requires BMI2. A KubeVirt restart from outside the guest picks a
 compatible node and interrupts active sessions. Check the node with
