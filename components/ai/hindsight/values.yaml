@@ -40,9 +40,9 @@ api:
     HINDSIGHT_API_WORKER_MAX_RETRIES: "5"
     # Redact secrets/PII before storing in new banks (raw chunks otherwise keep them verbatim).
     HINDSIGHT_API_DEFAULT_BANK_TEMPLATE: '{"version":"1","bank":{"memory_defense":{"enabled":true,"rules":[{"on":"sensitive_data","action":"redact"}]}}}'
-    # Mental-model refresh kept dying at the 300s default while the retain
-    # backlog saturated the GPU. 30min covers slow periods.
-    HINDSIGHT_API_MENTAL_MODEL_REFRESH_WALL_TIMEOUT: "1800"
+    # Large page refreshes timed out at the 120s default LLM timeout and 300s wall-clock cap during heavy load; Hindsight 1.3.2 uses REFLECT_WALL_TIMEOUT for refresh_mental_model (MENTAL_MODEL_REFRESH_WALL_TIMEOUT is ignored), so allow 240s/call and 600s total.
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_TIMEOUT: "240"
+    HINDSIGHT_API_REFLECT_WALL_TIMEOUT: "600"
     # Reflect on local vLLM on Spark with thinking disabled for fast interactive synthesis.
     HINDSIGHT_API_REFLECT_LLM_PROVIDER: "openai"
     HINDSIGHT_API_REFLECT_LLM_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
