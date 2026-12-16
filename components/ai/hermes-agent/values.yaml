@@ -44,9 +44,6 @@ controllers:
             /opt/hermes/.venv/bin/hermes plugins install --force --no-enable \
               --ref 4ad356c911fbbc66b75b80d20f8b317bee9b9e76 \
               "https://gitea.a113.casa/vpogu/agent-farm.git#plugins/agentfarm"
-            /opt/hermes/.venv/bin/hermes plugins install --force --yes-deps \
-              --ref "$HERMES_PWA_REF" \
-              "https://github.com/Vikaspogu/hermes-mobile.git"
             /opt/hermes/.venv/bin/hermes plugins install --force --no-enable \
               --ref 0182707c2315d3ba9f6f68dbb26c82d8b9cee45c \
               "https://github.com/Vikaspogu/hermes-live-voice.git"
@@ -54,8 +51,6 @@ controllers:
           HOME: /opt/data
           HERMES_HOME: /opt/data
           PYTHONUNBUFFERED: "1"
-          # renovate: datasource=git-refs depName=https://github.com/Vikaspogu/hermes-mobile branch=main
-          HERMES_PWA_REF: "a130c35b5b6fb88c30863993477d5162e5a7be0d"
           GITEA_USER:
             valueFrom:
               secretKeyRef:
@@ -161,10 +156,6 @@ controllers:
           PATH: /usr/local/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
           HOME: /opt/data
           HERMES_HOME: /opt/data
-          POD_IP:
-            valueFrom:
-              fieldRef:
-                fieldPath: status.podIP
           XDG_CONFIG_HOME: /opt/data/.config
           XDG_DATA_HOME: /opt/data/.local/share
           XDG_CACHE_HOME: /opt/data/.cache
@@ -209,8 +200,6 @@ service:
     ports:
       dashboard:
         port: *dashboardPort
-      webapp:
-        port: 9120
       # api_server platform — companion API; existing access remains unrestricted.
       api:
         port: 8642

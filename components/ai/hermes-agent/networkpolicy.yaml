@@ -12,12 +12,10 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # Preserve existing dashboard, webapp, and companion API access.
+    # Preserve existing dashboard and companion API access.
     - ports:
         - protocol: TCP
           port: 9119
-        - protocol: TCP
-          port: 9120
         - protocol: TCP
           port: 8642
     - from:
