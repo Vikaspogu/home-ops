@@ -61,6 +61,9 @@ controllers:
               secretKeyRef:
                 name: hermes-agent-secret
                 key: GITEA_TOKEN
+          # Cap uv worker fan-out on high-core nodes (Hermes pm/environment.py strips UV_* env vars).
+          RAYON_NUM_THREADS: "2"
+          TOKIO_WORKER_THREADS: "2"
           # Git insteadOf token auth keeps the token out of argv and recorded plugin source URLs.
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: "url.https://$(GITEA_USER):$(GITEA_TOKEN)@gitea.a113.casa/.insteadOf"
@@ -68,9 +71,10 @@ controllers:
         resources:
           requests:
             cpu: 25m
-            memory: 64Mi
+            memory: 256Mi
           limits:
-            memory: 1Gi
+            # Hermes v1.0.x runs uv sync --compile-bytecode for plugins with pyproject.toml; 1Gi OOMKills on 56-core nodes.
+            memory: 4Gi
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
