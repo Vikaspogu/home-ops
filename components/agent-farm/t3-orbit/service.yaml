@@ -5,9 +5,26 @@ metadata:
 spec:
   type: ClusterIP
   selector:
-    agent-farm.io/workspace: acac5578e380aa52
+    vm.kubevirt.io/name: acac5578e380aa52
   ports:
     - name: http
       port: 3773
       targetPort: 3773
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: acac5578e380aa52-ssh
+  annotations:
+    external-dns.kubernetes.io/hostname: ssh-acac5578e380aa52.${CLUSTER_DOMAIN}
+spec:
+  # Adopt the existing LoadBalancer in place. Cilium keeps its allocation and ExternalDNS tracks it.
+  type: LoadBalancer
+  selector:
+    vm.kubevirt.io/name: acac5578e380aa52
+  ports:
+    - name: ssh
+      port: 22
+      targetPort: 22
       protocol: TCP

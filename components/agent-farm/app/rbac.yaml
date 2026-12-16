@@ -22,31 +22,16 @@ rules:
   - apiGroups: ["cilium.io"]
     resources: ["ciliumnetworkpolicies"]
     verbs: ["get", "create", "update", "delete"]
+  # During handoff the portal can read the workspace but cannot replace it or its disks.
   - apiGroups: [""]
-    resources: ["services"]
-    verbs: ["get", "create", "delete"]
-  # Setup bundles (per-owner) and per-workspace cloud-init user data. update: the agentic config Secret merges via resource-versioned update (deliberately not delete/recreate — the model key must not vanish).
-  - apiGroups: [""]
-    resources: ["secrets"]
-    verbs: ["get", "create", "update", "delete"]
-  # get: golden-image tag reads and home-DV existence checks; create: home DataVolumes; patch: keep-home-disk delete relabels the home DataVolume detached for adoption; list: GET /v1/disks lists detached DataVolumes for the attach dropdown.
+    resources: ["services", "secrets", "persistentvolumeclaims"]
+    verbs: ["get"]
   - apiGroups: ["cdi.kubevirt.io"]
     resources: ["datavolumes"]
-    verbs: ["get", "create", "delete", "patch", "list"]
-  # patch: resize grows the VM's memory requests in place.
+    verbs: ["get", "list"]
   - apiGroups: ["kubevirt.io"]
-    resources: ["virtualmachines"]
-    verbs: ["get", "create", "delete", "patch"]
-  - apiGroups: ["kubevirt.io"]
-    resources: ["virtualmachineinstances"]
+    resources: ["virtualmachines", "virtualmachineinstances"]
     verbs: ["get"]
-  # patch: resize expands the workspace home PVC.
-  - apiGroups: [""]
-    resources: ["persistentvolumeclaims"]
-    verbs: ["get", "patch"]
-  - apiGroups: ["subresources.kubevirt.io"]
-    resources: ["virtualmachines/start", "virtualmachines/stop", "virtualmachines/restart"]
-    verbs: ["update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

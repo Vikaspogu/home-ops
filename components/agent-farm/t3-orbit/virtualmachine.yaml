@@ -1,0 +1,73 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: acac5578e380aa52
+  annotations:
+    # Deleting this VM also deletes its root DataVolume.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  runStrategy: Always
+  # Leave the existing root clone template under its original field manager.
+  template:
+    metadata:
+      # Retain the portal Service and ingress selectors until the portal is retired.
+      labels:
+        agent-farm.io/workspace: acac5578e380aa52
+        app.kubernetes.io/managed-by: agent-farm
+    spec:
+      domain:
+        cpu:
+          cores: 8
+          features:
+            - name: bmi2
+              policy: require
+        resources:
+          requests:
+            cpu: "8"
+            memory: 16Gi
+          limits:
+            cpu: "8"
+            memory: 16Gi
+        devices:
+          # The guest mounts /dev/vdc at /home/agent, so cloud-init must stay second.
+          disks:
+            - name: rootdisk
+              disk:
+                bus: virtio
+            - name: cloudinitdisk
+              disk:
+                bus: virtio
+            - name: homedisk
+              disk:
+                bus: virtio
+          interfaces:
+            - name: default
+              macAddress: "5a:2c:97:45:93:8e"
+              masquerade: {}
+              ports:
+                - name: ssh
+                  port: 22
+                - name: pi-control
+                  port: 30142
+                - name: t3code
+                  port: 3773
+                - name: web-ui-legacy
+                  port: 30141
+                - name: artifacts
+                  port: 30143
+                - name: vscode
+                  port: 8080
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: rootdisk
+          dataVolume:
+            name: acac5578e380aa52-root
+        - name: cloudinitdisk
+          cloudInitNoCloud:
+            secretRef:
+              name: acac5578e380aa52-cloudinit
+        - name: homedisk
+          persistentVolumeClaim:
+            claimName: 513beaaa839505f4-home
