@@ -42,32 +42,15 @@ controllers:
           - -ec
           - |
             /opt/hermes/.venv/bin/hermes plugins install --force --no-enable \
-              --ref 4ad356c911fbbc66b75b80d20f8b317bee9b9e76 \
-              "https://gitea.a113.casa/vpogu/agent-farm.git#plugins/agentfarm"
-            /opt/hermes/.venv/bin/hermes plugins install --force --no-enable \
               --ref 0182707c2315d3ba9f6f68dbb26c82d8b9cee45c \
               "https://github.com/Vikaspogu/hermes-live-voice.git"
         env:
           HOME: /opt/data
           HERMES_HOME: /opt/data
           PYTHONUNBUFFERED: "1"
-          GITEA_USER:
-            valueFrom:
-              secretKeyRef:
-                name: hermes-agent-secret
-                key: GITEA_USER
-          GITEA_TOKEN:
-            valueFrom:
-              secretKeyRef:
-                name: hermes-agent-secret
-                key: GITEA_TOKEN
           # Cap uv worker fan-out on high-core nodes (Hermes pm/environment.py strips UV_* env vars).
           RAYON_NUM_THREADS: "2"
           TOKIO_WORKER_THREADS: "2"
-          # Git insteadOf token auth keeps the token out of argv and recorded plugin source URLs.
-          GIT_CONFIG_COUNT: "1"
-          GIT_CONFIG_KEY_0: "url.https://$(GITEA_USER):$(GITEA_TOKEN)@gitea.a113.casa/.insteadOf"
-          GIT_CONFIG_VALUE_0: "https://gitea.a113.casa/"
         resources:
           requests:
             cpu: 25m
