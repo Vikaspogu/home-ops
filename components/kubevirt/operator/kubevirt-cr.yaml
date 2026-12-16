@@ -10,5 +10,13 @@ spec:
         node-role.kubernetes.io/control-plane: ""
   workloads:
     nodePlacement:
-      nodeSelector:
-        kubernetes.io/hostname: k8s-5-1u
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - k8s-4-dell
+                      - k8s-5-1u
