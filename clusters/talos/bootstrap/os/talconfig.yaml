@@ -100,6 +100,7 @@ nodes:
     controlPlane: false
     patches:
       - "@./patches/k8s-4-dell/user-volumes.yaml"
+      - "@./patches/k8s-4-dell/ethernet.yaml"
     kernelModules:
       - name: nvidia
       - name: nvidia_uvm

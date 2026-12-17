@@ -1,0 +1,8 @@
+---
+apiVersion: v1alpha1
+kind: EthernetConfig
+# Keep TSO off after e1000e transmit hangs. Recheck the link name against the node's MAC if the NIC changes.
+name: enp0s25
+features:
+  tx-tcp-segmentation: false
+  tx-tcp6-segmentation: false
