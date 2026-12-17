@@ -110,6 +110,12 @@ cephClusterSpec:
       - name: "k8s-3-4u"
         devices:
           - name: "nvme0n1"
+      - name: "k8s-4-dell"
+        devices:
+          - name: "/dev/disk/by-id/nvme-eui.00000000000000000026b7686f78c9d5"
+      - name: "k8s-5-1u"
+        devices:
+          - name: "/dev/disk/by-id/nvme-eui.0025385921401c35"
 cephBlockPools:
   - name: ceph-blockpool
     spec:
