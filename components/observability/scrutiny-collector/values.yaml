@@ -2,6 +2,8 @@
 controllers:
   scrutiny-collector:
     type: daemonset
+    # Keep the other three collectors running. Remove OnDelete with the temporary node exclusion.
+    strategy: OnDelete
     containers:
       app:
         image:
@@ -26,6 +28,15 @@ controllers:
           capabilities: { drop: ["ALL"], add: ["SYS_RAWIO"] } # allow access to smartctl
 
 defaultPodOptions:
+  # Pause all disk monitoring on these hosts for Ceph preparation. Revert this commit on completion or abort.
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [k8s-4-dell, k8s-5-1u]
   securityContext:
     seccompProfile:
       type: RuntimeDefault
