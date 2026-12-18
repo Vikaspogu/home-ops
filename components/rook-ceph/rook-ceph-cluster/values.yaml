@@ -104,9 +104,6 @@ cephClusterSpec:
       - name: "k8s-1-nab9"
         devices:
           - name: "nvme0n1"
-      - name: "k8s-2-ser"
-        devices:
-          - name: "nvme0n1"
       - name: "k8s-3-4u"
         devices:
           - name: "nvme0n1"
