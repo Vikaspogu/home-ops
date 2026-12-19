@@ -47,7 +47,7 @@ controllers:
       app:
         image:
           repository: gitea.a113.casa/vpogu/piano-journey
-          tag: 20261219202357-7e452b8-oci
+          tag: 20261219234517-6910841-oci
         env:
           APP_ORIGIN: https://piano.${CLUSTER_DOMAIN}
           INTERNAL_GATEWAY: "true"
