@@ -51,6 +51,8 @@ controllers:
         env:
           APP_ORIGIN: https://piano.${CLUSTER_DOMAIN}
           INTERNAL_GATEWAY: "true"
+          COACH_URL: "http://spark.a113.internal:8000/v1/chat/completions"
+          COACH_MODEL: "nvidia/Qwen3.6-35B-A3B-NVFP4"
           DATABASE_URL:
             valueFrom:
               secretKeyRef:
