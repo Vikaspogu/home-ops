@@ -1,0 +1,92 @@
+---
+controllers:
+  app:
+    replicas: 1
+    annotations:
+      reloader.stakater.com/auto: "true"
+    pod:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: gitea-registry-secret
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+    initContainers:
+      init-db:
+        image:
+          repository: ghcr.io/home-operations/postgres-init
+          tag: 19.0.0@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
+        env:
+          INIT_POSTGRES_DBNAME: piano_journey
+          INIT_POSTGRES_HOST: postgres17-rw.default.svc.cluster.local
+          INIT_POSTGRES_USER: piano_journey
+          INIT_POSTGRES_PASS:
+            valueFrom:
+              secretKeyRef:
+                name: &secret piano-journey-secret
+                key: INIT_POSTGRES_PASS
+          INIT_POSTGRES_SUPER_PASS:
+            valueFrom:
+              secretKeyRef:
+                name: *secret
+                key: INIT_POSTGRES_SUPER_PASS
+        securityContext: &restricted
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+    containers:
+      app:
+        image:
+          repository: gitea.a113.casa/vpogu/piano-journey
+          tag: tree-093a20d015f9b24ba1c35982d9665bc5c8381f90
+        env:
+          APP_ORIGIN: https://piano.${CLUSTER_DOMAIN}
+          INTERNAL_GATEWAY: "true"
+          DATABASE_URL:
+            valueFrom:
+              secretKeyRef:
+                name: *secret
+                key: DATABASE_URL
+        securityContext: *restricted
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /
+                port: &httpPort 4173
+                httpHeaders:
+                  - name: Host
+                    value: piano.${CLUSTER_DOMAIN}
+              timeoutSeconds: 4
+              periodSeconds: 15
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: *httpPort
+              periodSeconds: 30
+              failureThreshold: 3
+service:
+  app:
+    controller: app
+    ports:
+      http:
+        port: *httpPort

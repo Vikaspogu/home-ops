@@ -463,6 +463,14 @@ applications:
           - name: VOLSYNC_SCHEDULE
             value: "2 3,9,15,21 * * *"
 
+  piano-journey:
+    annotations:
+      argocd.argoproj.io/sync-wave: "20"
+    destination:
+      namespace: default
+    source:
+      path: components/default/piano-journey
+
   piped:
     annotations:
       argocd.argoproj.io/sync-wave: "20"
