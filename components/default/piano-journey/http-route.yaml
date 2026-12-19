@@ -15,4 +15,4 @@ spec:
   rules:
     - backendRefs:
         - name: *app
-          port: 4180
+          port: 4173

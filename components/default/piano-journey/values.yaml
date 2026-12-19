@@ -37,7 +37,7 @@ controllers:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities: { drop: ["ALL"] }
-        resources: &small
+        resources:
           requests:
             cpu: 10m
             memory: 32Mi
@@ -47,14 +47,10 @@ controllers:
       app:
         image:
           repository: gitea.a113.casa/vpogu/piano-journey
-          tag: tree-fe7068f81ea74bf33b6dc4162be21a8e4b7f83fb
+          tag: tree-093a20d015f9b24ba1c35982d9665bc5c8381f90
         env:
           APP_ORIGIN: https://piano.${CLUSTER_DOMAIN}
-          AUTHENTIK_USER:
-            valueFrom:
-              secretKeyRef:
-                name: *secret
-                key: AUTHENTIK_USER
+          INTERNAL_GATEWAY: "true"
           DATABASE_URL:
             valueFrom:
               secretKeyRef:
@@ -72,86 +68,22 @@ controllers:
             enabled: true
             custom: true
             spec:
-              exec:
-                command:
-                  - bun
-                  - -e
-                  - >-
-                    const headers = {host: new URL(process.env.APP_ORIGIN).host, "x-forwarded-preferred-username": process.env.AUTHENTIK_USER};
-                    if (!(await fetch("http://127.0.0.1:4173/", {headers})).ok) process.exit(1);
+              httpGet:
+                path: /
+                port: &httpPort 4173
+                httpHeaders:
+                  - name: Host
+                    value: piano.${CLUSTER_DOMAIN}
               timeoutSeconds: 4
               periodSeconds: 15
           liveness:
             enabled: true
             custom: true
             spec:
-              # A 403 still proves that the loopback server is responding.
-              exec:
-                command:
-                  - bun
-                  - -e
-                  - 'await fetch("http://127.0.0.1:4173/");'
-              timeoutSeconds: 4
-              periodSeconds: 30
-              failureThreshold: 3
-      proxy:
-        image:
-          repository: quay.io/oauth2-proxy/oauth2-proxy
-          tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
-        args:
-          - --provider=oidc
-          - --oidc-issuer-url=https://id.${CLUSTER_DOMAIN}/application/o/piano-journey/
-          - --redirect-url=https://piano.${CLUSTER_DOMAIN}/oauth2/callback
-          - --scope=openid profile email
-          - --code-challenge-method=S256
-          - --email-domain=*
-          - --http-address=0.0.0.0:4180
-          - --upstream=http://127.0.0.1:4173/
-          - --pass-host-header=true
-          - --pass-basic-auth=false
-          - --pass-user-headers=true
-          - --skip-auth-strip-headers=true
-          - --skip-provider-button=true
-          - --api-route=^/api/
-          - --request-logging=false
-          - --cookie-name=__Host-piano
-          - --cookie-secure=true
-          - --cookie-samesite=lax
-          - --cookie-expire=4h
-        env:
-          OAUTH2_PROXY_CLIENT_ID:
-            valueFrom:
-              secretKeyRef:
-                name: *secret
-                key: OAUTH2_PROXY_CLIENT_ID
-          OAUTH2_PROXY_CLIENT_SECRET:
-            valueFrom:
-              secretKeyRef:
-                name: *secret
-                key: OAUTH2_PROXY_CLIENT_SECRET
-          OAUTH2_PROXY_COOKIE_SECRET:
-            valueFrom:
-              secretKeyRef:
-                name: *secret
-                key: OAUTH2_PROXY_COOKIE_SECRET
-        securityContext: *restricted
-        resources: *small
-        probes:
-          readiness:
-            enabled: true
-            custom: true
-            spec:
-              httpGet:
-                path: /ready
-                port: &httpPort 4180
-          liveness:
-            enabled: true
-            custom: true
-            spec:
-              httpGet:
-                path: /ping
+              tcpSocket:
                 port: *httpPort
               periodSeconds: 30
+              failureThreshold: 3
 service:
   app:
     controller: app

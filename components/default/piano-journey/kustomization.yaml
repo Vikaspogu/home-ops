@@ -5,6 +5,7 @@ namespace: default
 resources:
   - ./externalsecret.yaml
   - ./http-route.yaml
+  - ./networkpolicy.yaml
 
 helmCharts:
   - name: app-template
