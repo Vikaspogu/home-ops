@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: agent-farm
 resources:
   - virtualmachine.yaml
+  - pvc.yaml
   - service.yaml
   - http-route.yaml
   - networkpolicy.yaml

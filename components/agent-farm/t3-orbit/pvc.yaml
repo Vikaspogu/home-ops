@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: 513beaaa839505f4-home
+  annotations:
+    # Preserve existing /home/agent data; Git cannot recreate its contents.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ceph-block
+  volumeMode: Block
+  resources:
+    requests:
+      storage: 200Gi

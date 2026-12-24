@@ -19,10 +19,10 @@ spec:
         resources:
           requests:
             cpu: "8"
-            memory: 16Gi
+            memory: 32Gi
           limits:
             cpu: "8"
-            memory: 16Gi
+            memory: 32Gi
         devices:
           # The guest mounts /dev/vdc at /home/agent, so cloud-init must stay second.
           disks:
