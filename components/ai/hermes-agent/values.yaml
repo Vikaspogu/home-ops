@@ -14,7 +14,7 @@ controllers:
       seed-config:
         image:
           repository: gitea.a113.casa/vpogu/agent-platform-hermes-agent
-          tag: 20261225171656-5904cf8-oci
+          tag: 20261225175209-3b8df34-oci
         command: ["hermes-seed-config"]
         envFrom:
         - secretRef:
@@ -36,7 +36,7 @@ controllers:
       plugins-install:
         image:
           repository: gitea.a113.casa/vpogu/agent-platform-hermes-agent
-          tag: 20261225171656-5904cf8-oci
+          tag: 20261225175209-3b8df34-oci
         command:
           - /bin/sh
           - -ec
@@ -70,7 +70,7 @@ controllers:
         restartPolicy: Always
         image:
           repository: gitea.a113.casa/vpogu/agent-platform-hermes-agent
-          tag: 20261225171656-5904cf8-oci
+          tag: 20261225175209-3b8df34-oci
         command: ["python", "/usr/local/bin/hermes-mcp-tokens"]
         env:
           PYTHONUNBUFFERED: "1"
@@ -102,7 +102,7 @@ controllers:
       app:
         image:
           repository: gitea.a113.casa/vpogu/agent-platform-hermes-agent
-          tag: 20261225171656-5904cf8-oci
+          tag: 20261225175209-3b8df34-oci
         probes:
           # Let startupProbe cover the variable 40s–2.5m cold start before liveness/readiness take over to avoid kill loops.
           startup:
