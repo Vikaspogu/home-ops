@@ -1,0 +1,5 @@
+---
+machine:
+  sysfs:
+    module.kvm.parameters.ignore_msrs: "1"
+    module.kvm.parameters.report_ignored_msrs: "0"
