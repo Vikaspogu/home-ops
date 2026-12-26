@@ -49,7 +49,8 @@ if grep -qF '$' "${hook_script}"; then
     fail "macos-qemu-hook script must not contain dollar signs (setenv-cmp-plugin envsub mangles them)"
 fi
 chmod +x "${hook_script}"
-rendered_xml="$("${hook_script}" --vmi '{}' --domain '<domain type="kvm"><name>test</name></domain>')"
+sample_domain='<domain xmlns:qemu="http://libvirt.org/schemas/domain/qemu/1.0" type="kvm"><name>test</name><devices><controller type="pci" index="1" model="pcie-root-port"><address type="pci" domain="0x0000" bus="0x0" slot="0x07" function="0x0"/></controller><controller type="usb" index="0" model="qemu-xhci"><address type="pci" domain="0x0000" bus="0x05" slot="0x00" function="0x0"/></controller><interface type="ethernet"><model type="virtio-non-transitional"/><address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/></interface><input type="tablet" bus="usb"/><input type="keyboard" bus="ps2"/></devices><qemu:commandline><qemu:arg value="-smbios"/><qemu:arg value="type=2"/><qemu:arg value="-cpu"/><qemu:arg value="Haswell-noTSX,kvm=on"/></qemu:commandline></domain>'
+rendered_xml="$("${hook_script}" --vmi '{}' --domain "${sample_domain}")"
 rendered_twice="$("${hook_script}" --vmi '{}' --domain "${rendered_xml}")"
 python3 -c '
 import sys, xml.etree.ElementTree as ET
@@ -59,7 +60,22 @@ for xml_str in sys.argv[1:]:
     args = [el.attrib["value"] for el in root.findall("qemu:commandline/qemu:arg", ns)]
     assert not any("isa-applesmc" in a for a in args), args
     assert args.count("type=2") == 1, args
-    assert sum(1 for a in args if a.startswith("Haswell-noTSX,")) == 1, args
+    assert args.count("ICH9-LPC.acpi-pci-hotplug-with-bridge-support=off") == 1, args
+    cpu_args = [a for a in args if a.startswith("Haswell-noTSX,")]
+    assert len(cpu_args) == 1 and "stepping=3" in cpu_args[0], args
+    usb = root.find("./devices/controller[@type=\"usb\"][@index=\"0\"]")
+    assert usb is not None and usb.attrib.get("model") == "qemu-xhci", xml_str
+    usb_addr = usb.find("address")
+    assert usb_addr is not None and usb_addr.attrib.get("bus") == "0x00", xml_str
+    assert usb_addr.attrib.get("slot") != "0x07", xml_str
+    iface = root.find("./devices/interface")
+    assert iface is not None and iface.find("model").attrib.get("type") == "virtio", xml_str
+    iface_addr = iface.find("address")
+    assert iface_addr is not None and iface_addr.attrib.get("bus") == "0x00", xml_str
+    assert iface_addr.attrib.get("slot") not in ("0x07", usb_addr.attrib.get("slot")), xml_str
+    usb_kbds = root.findall("./devices/input[@type=\"keyboard\"][@bus=\"usb\"]")
+    assert len(usb_kbds) == 1, xml_str
+assert sys.argv[1] == sys.argv[2], "hook output must be idempotent"
 ' "${rendered_xml}" "${rendered_twice}" || fail "macos-qemu-hook did not emit valid idempotent QEMU domain XML"
 rm -f -- "${hook_script}"
 
