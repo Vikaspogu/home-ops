@@ -65,4 +65,4 @@ spec:
             readOnly: true
         - name: rootdisk
           persistentVolumeClaim:
-            claimName: macos-runner-base
+            claimName: macos-runner-build

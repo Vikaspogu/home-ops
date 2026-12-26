@@ -56,30 +56,69 @@ spec:
         has(object.spec.volumes) &&
         object.spec.volumes.exists(v, v.name == 'macos-qemu-hook') &&
         object.spec.containers.exists(c, c.name == 'hook-sidecar-0' && c.image == 'quay.io/kubevirt/sidecar-shim:v1.9.0@sha256:8eb25c016c09366ea4b2bbd524dfbb4872184a9aea67cc34c60ff78a11cb2661')
+  variables:
+    - name: sidecarIdx
+      expression: "object.spec.containers.map(c, c.name).indexOf('hook-sidecar-0')"
+    - name: oskIdx
+      expression: >-
+        variables.sidecarIdx >= 0 && has(object.spec.containers[variables.sidecarIdx].env) ?
+        object.spec.containers[variables.sidecarIdx].env.map(e, e.name).indexOf('MACOS_SMC_OSK') : -1
   mutations:
-    - patchType: ApplyConfiguration
-      applyConfiguration:
+    - patchType: JSONPatch
+      jsonPatch:
         expression: >-
-          Object{
-            spec: Object.spec{
-              containers: [
-                Object.spec.containers{
-                  name: "hook-sidecar-0",
-                  env: [
-                    Object.spec.containers.env{
-                      name: "MACOS_SMC_OSK",
-                      valueFrom: Object.spec.containers.env.valueFrom{
-                        secretKeyRef: Object.spec.containers.env.valueFrom.secretKeyRef{
-                          name: "macos-qemu-hook-osk",
-                          key: "osk"
-                        }
+          variables.sidecarIdx >= 0 ?
+          (
+            variables.oskIdx >= 0 ?
+            [
+              JSONPatch{
+                op: "replace",
+                path: "/spec/containers/" + string(variables.sidecarIdx) + "/env/" + string(variables.oskIdx),
+                value: Object.spec.containers.env{
+                  name: "MACOS_SMC_OSK",
+                  valueFrom: Object.spec.containers.env.valueFrom{
+                    secretKeyRef: Object.spec.containers.env.valueFrom.secretKeyRef{
+                      name: "macos-qemu-hook-osk",
+                      key: "osk"
+                    }
+                  }
+                }
+              }
+            ] :
+            has(object.spec.containers[variables.sidecarIdx].env) ?
+            [
+              JSONPatch{
+                op: "add",
+                path: "/spec/containers/" + string(variables.sidecarIdx) + "/env/-",
+                value: Object.spec.containers.env{
+                  name: "MACOS_SMC_OSK",
+                  valueFrom: Object.spec.containers.env.valueFrom{
+                    secretKeyRef: Object.spec.containers.env.valueFrom.secretKeyRef{
+                      name: "macos-qemu-hook-osk",
+                      key: "osk"
+                    }
+                  }
+                }
+              }
+            ] :
+            [
+              JSONPatch{
+                op: "add",
+                path: "/spec/containers/" + string(variables.sidecarIdx) + "/env",
+                value: [
+                  Object.spec.containers.env{
+                    name: "MACOS_SMC_OSK",
+                    valueFrom: Object.spec.containers.env.valueFrom{
+                      secretKeyRef: Object.spec.containers.env.valueFrom.secretKeyRef{
+                        name: "macos-qemu-hook-osk",
+                        key: "osk"
                       }
                     }
-                  ]
-                }
-              ]
-            }
-          }
+                  }
+                ]
+              }
+            ]
+          ) : []
 ---
 apiVersion: admissionregistration.k8s.io/v1
 kind: MutatingAdmissionPolicyBinding

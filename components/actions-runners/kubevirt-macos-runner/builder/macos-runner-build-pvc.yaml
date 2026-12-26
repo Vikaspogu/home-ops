@@ -1,11 +1,12 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: macos-runner-base
+  name: macos-runner-build
   namespace: actions-runners
 spec:
   accessModes:
     - ReadWriteOnce
+  volumeMode: Block
   storageClassName: ceph-block
   resources:
     requests:
