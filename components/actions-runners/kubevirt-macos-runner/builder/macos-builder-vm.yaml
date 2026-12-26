@@ -56,13 +56,13 @@ spec:
           pod: {}
       volumes:
         - name: opencore
-          persistentVolumeClaim:
-            claimName: macos-opencore
-            readOnly: true
+          ephemeral:
+            persistentVolumeClaim:
+              claimName: macos-opencore
         - name: recovery
-          persistentVolumeClaim:
-            claimName: macos-recovery
-            readOnly: true
+          ephemeral:
+            persistentVolumeClaim:
+              claimName: macos-recovery
         - name: rootdisk
           persistentVolumeClaim:
             claimName: macos-runner-build

@@ -7,7 +7,6 @@ data:
   onDefineDomain: |
     #!/usr/bin/env python3
     import argparse
-    import os
     import sys
     import xml.etree.ElementTree as ET
 
@@ -24,10 +23,6 @@ data:
         parser.add_argument("--domain", required=True)
         args, _ = parser.parse_known_args()
 
-        osk = os.environ.get("MACOS_SMC_OSK", "").strip()
-        if not osk:
-            sys.stderr.write("macos-qemu-hook: MACOS_SMC_OSK env var is empty\n")
-            return 1
 
         ET.register_namespace("qemu", QEMU_NS)
         root = ET.fromstring(args.domain)
@@ -39,10 +34,8 @@ data:
             cmdline = ET.SubElement(root, cmd_tag)
 
         existing = [el.attrib.get("value", "") for el in cmdline.findall(arg_tag)]
-        if not any(v.startswith("isa-applesmc,osk=") for v in existing):
+        if not any(v.startswith("Haswell-noTSX,") for v in existing):
             for value in (
-                "-device",
-                "isa-applesmc,osk=" + osk,
                 "-smbios",
                 "type=2",
                 "-cpu",
