@@ -122,3 +122,15 @@ applications:
       - CreateNamespace=true
     syncPolicyRetry:
       limit: 5
+
+  arc-kubevirt-macos-runner:
+    annotations:
+      argocd.argoproj.io/sync-wave: "34"
+    destination:
+      namespace: actions-runners
+    source:
+      path: components/actions-runners/kubevirt-macos-runner
+    syncOptions:
+      - CreateNamespace=true
+    syncPolicyRetry:
+      limit: 5

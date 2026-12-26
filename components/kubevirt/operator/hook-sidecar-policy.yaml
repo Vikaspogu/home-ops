@@ -1,0 +1,36 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: kubevirt-restrict-hook-sidecars
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["kubevirt.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["virtualmachineinstances"]
+  validations:
+    - expression: >-
+        !has(object.metadata.annotations) ||
+        !('hooks.kubevirt.io/hookSidecars' in object.metadata.annotations) ||
+        (
+          object.metadata.namespace == 'actions-runners' &&
+          object.metadata.annotations['hooks.kubevirt.io/hookSidecars'] ==
+            '[{"args":["--version","v1alpha2"],"image":"quay.io/kubevirt/sidecar-shim:v1.9.0@sha256:8eb25c016c09366ea4b2bbd524dfbb4872184a9aea67cc34c60ff78a11cb2661","configMap":{"name":"macos-qemu-hook","key":"onDefineDomain","hookPath":"/usr/bin/onDefineDomain"}}]'
+        )
+      message: >-
+        hooks.kubevirt.io/hookSidecars is restricted to the pinned macOS QEMU hook sidecar in namespace actions-runners
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: kubevirt-restrict-hook-sidecars
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  policyName: kubevirt-restrict-hook-sidecars
+  validationActions:
+    - Deny

@@ -4,6 +4,10 @@ metadata:
   name: kubevirt
   namespace: kubevirt
 spec:
+  configuration:
+    developerConfiguration:
+      featureGates:
+        - Sidecar
   infra:
     nodePlacement:
       nodeSelector:

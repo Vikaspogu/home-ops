@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+readonly ROOT_DIR="$(git rev-parse --show-toplevel)"
+readonly COMPONENT="${ROOT_DIR}/components/actions-runners/kubevirt-macos-runner"
+readonly KUBEVIRT_CR="${ROOT_DIR}/components/kubevirt/operator/kubevirt-cr.yaml"
+readonly APPLICATIONS="${ROOT_DIR}/clusters/talos/apps/30-system.yaml"
+readonly MANIFEST="$(mktemp)"
+trap 'rm -f -- "${MANIFEST}"' EXIT
+
+fail() {
+    printf 'FAIL: %s\n' "$1" >&2
+    exit 1
+}
+
+kustomize build --enable-helm "${COMPONENT}" >"${MANIFEST}"
+
+count() {
+    yq ea -r "[select(.kind == \"$1\" and .metadata.name == \"$2\")] | length" "${MANIFEST}"
+}
+
+[[ "$(yq ea -r '.spec.configuration.developerConfiguration.featureGates[]' "${KUBEVIRT_CR}" | grep -cx 'Sidecar')" == "1" ]] || fail "KubeVirt CR must enable the Sidecar feature gate"
+
+[[ "$(count ConfigMap macos-qemu-hook)" == "1" ]] || fail "macOS QEMU hook ConfigMap is missing"
+[[ "$(count MutatingAdmissionPolicy kubevirt-macos-hook-sidecar)" == "1" ]] || fail "macOS hook MutatingAdmissionPolicy is missing"
+[[ "$(count MutatingAdmissionPolicyBinding kubevirt-macos-hook-sidecar)" == "1" ]] || fail "macOS hook MutatingAdmissionPolicyBinding is missing"
+[[ "$(count ExternalSecret macos-qemu-hook-osk)" == "1" ]] || fail "macOS QEMU hook OSK ExternalSecret is missing"
+[[ "$(yq ea -r 'select(.kind == "ExternalSecret" and .metadata.name == "macos-qemu-hook-osk") | .spec.secretStoreRef.name' "${MANIFEST}")" == "onepassword-connect" ]] || fail "OSK ExternalSecret must use onepassword-connect"
+[[ "$(yq ea -r 'select(.kind == "ExternalSecret" and .metadata.name == "macos-qemu-hook-osk") | .spec.dataFrom[0].extract.key' "${MANIFEST}")" == "macos-runner" ]] || fail "OSK ExternalSecret must extract from 1Password item macos-runner"
+[[ "$(count MutatingAdmissionPolicy kubevirt-macos-hook-osk-env)" == "1" ]] || fail "macOS hook OSK env MutatingAdmissionPolicy is missing"
+[[ "$(count MutatingAdmissionPolicyBinding kubevirt-macos-hook-osk-env)" == "1" ]] || fail "macOS hook OSK env MutatingAdmissionPolicyBinding is missing"
+
+pinned_sidecar='quay.io/kubevirt/sidecar-shim:v1.9.0@sha256:8eb25c016c09366ea4b2bbd524dfbb4872184a9aea67cc34c60ff78a11cb2661'
+sidecar_expr="$(yq ea -r 'select(.kind == "MutatingAdmissionPolicy" and .metadata.name == "kubevirt-macos-hook-sidecar") | .spec.mutations[0].applyConfiguration.expression' "${MANIFEST}")"
+grep -qF 'hooks.kubevirt.io/hookSidecars' <<<"${sidecar_expr}" || fail "kubevirt-macos-hook-sidecar must inject hooks.kubevirt.io/hookSidecars"
+grep -qF "${pinned_sidecar}" <<<"${sidecar_expr}" || fail "kubevirt-macos-hook-sidecar must pin sidecar-shim by digest"
+grep -qF 'macos-qemu-hook' <<<"${sidecar_expr}" || fail "kubevirt-macos-hook-sidecar must reference ConfigMap macos-qemu-hook"
+
+osk_match="$(yq ea -r 'select(.kind == "MutatingAdmissionPolicy" and .metadata.name == "kubevirt-macos-hook-osk-env") | .spec.matchConditions[0].expression' "${MANIFEST}")"
+osk_expr="$(yq ea -r 'select(.kind == "MutatingAdmissionPolicy" and .metadata.name == "kubevirt-macos-hook-osk-env") | .spec.mutations[0].applyConfiguration.expression' "${MANIFEST}")"
+grep -qF "${pinned_sidecar}" <<<"${osk_match}" || fail "kubevirt-macos-hook-osk-env must restrict hook-sidecar-0 to the pinned sidecar image"
+grep -qF 'MACOS_SMC_OSK' <<<"${osk_expr}" || fail "kubevirt-macos-hook-osk-env must inject MACOS_SMC_OSK env var"
+grep -qF 'macos-qemu-hook-osk' <<<"${osk_expr}" || fail "kubevirt-macos-hook-osk-env must reference Secret macos-qemu-hook-osk"
+grep -qF 'key: "osk"' <<<"${osk_expr}" || fail "kubevirt-macos-hook-osk-env must read key osk from Secret"
+
+vap_file="${ROOT_DIR}/components/kubevirt/operator/hook-sidecar-policy.yaml"
+vap_expr="$(yq ea -r 'select(.kind == "ValidatingAdmissionPolicy" and .metadata.name == "kubevirt-restrict-hook-sidecars") | .spec.validations[0].expression' "${vap_file}")"
+grep -qF "object.metadata.namespace == 'actions-runners'" <<<"${vap_expr}" || fail "kubevirt-restrict-hook-sidecars must restrict sidecars to actions-runners"
+grep -qF "${pinned_sidecar}" <<<"${vap_expr}" || fail "kubevirt-restrict-hook-sidecars must allow only the pinned sidecar-shim digest"
+grep -qF 'macos-qemu-hook' <<<"${vap_expr}" || fail "kubevirt-restrict-hook-sidecars must allow only macos-qemu-hook ConfigMap"
+[[ "$(yq ea -r 'select(.kind == "ValidatingAdmissionPolicy" and .metadata.name == "kubevirt-restrict-hook-sidecars") | .metadata.annotations["argocd.argoproj.io/sync-wave"]' "${vap_file}")" == "-1" ]] || fail "kubevirt-restrict-hook-sidecars policy must apply in sync-wave -1 before kubevirt-cr"
+[[ "$(yq ea -r 'select(.kind == "ValidatingAdmissionPolicyBinding" and .metadata.name == "kubevirt-restrict-hook-sidecars") | .metadata.annotations["argocd.argoproj.io/sync-wave"]' "${vap_file}")" == "-1" ]] || fail "kubevirt-restrict-hook-sidecars binding must apply in sync-wave -1 before kubevirt-cr"
+
+hook_script="${MANIFEST}.onDefineDomain"
+yq ea -r 'select(.kind == "ConfigMap" and .metadata.name == "macos-qemu-hook") | .data.onDefineDomain' "${MANIFEST}" >"${hook_script}"
+if grep -qF '$' "${hook_script}"; then
+    fail "macos-qemu-hook script must not contain dollar signs (setenv-cmp-plugin envsub mangles them)"
+fi
+chmod +x "${hook_script}"
+if MACOS_SMC_OSK="" "${hook_script}" --vmi '{}' --domain '<domain type="kvm"/>' >/dev/null 2>&1; then
+    fail "macos-qemu-hook must fail fast when MACOS_SMC_OSK is empty"
+fi
+rendered_xml="$(MACOS_SMC_OSK="TEST_OSK" "${hook_script}" --vmi '{}' --domain '<domain type="kvm"><name>test</name></domain>')"
+python3 -c '
+import sys, xml.etree.ElementTree as ET
+root = ET.fromstring(sys.argv[1])
+ns = {"qemu": "http://libvirt.org/schemas/domain/qemu/1.0"}
+args = [el.attrib["value"] for el in root.findall("qemu:commandline/qemu:arg", ns)]
+assert "isa-applesmc,osk=TEST_OSK" in args, args
+assert "type=2" in args, args
+assert any(a.startswith("Haswell-noTSX,") for a in args), args
+' "${rendered_xml}" || fail "macos-qemu-hook did not emit valid QEMU domain XML"
+rm -f -- "${hook_script}"
+
+[[ "$(count VirtualMachine macos-runner)" == "1" ]] || fail "macOS runner VM template is missing"
+[[ "$(yq ea -r 'select(.kind == "VirtualMachine" and .metadata.name == "macos-runner") | .metadata.annotations."argocd.argoproj.io/ignore-healthcheck"' "${MANIFEST}")" == "true" ]] || fail "stopped runner template must not suspend ArgoCD application health"
+[[ "$(yq ea -r 'select(.kind == "VirtualMachine" and .metadata.name == "macos-runner") | .spec.runStrategy' "${MANIFEST}")" == "Manual" ]] || fail "macOS runner VM template must remain manual"
+[[ "$(yq ea -r 'select(.kind == "VirtualMachine" and .metadata.name == "macos-runner") | .spec.dataVolumeTemplates[0].spec.source.pvc.name' "${MANIFEST}")" == "macos-runner-base" ]] || fail "macOS runner VM template must clone macos-runner-base"
+[[ "$(yq ea -r 'select(.kind == "VirtualMachine" and .metadata.name == "macos-runner") | .spec.template.spec.nodeSelector."cpu-feature.node.kubevirt.io/avx2"' "${MANIFEST}")" == "true" ]] || fail "macOS runner VM must pin to AVX2 nodes"
+[[ "$(yq ea -r 'select(.kind == "VirtualMachine" and .metadata.name == "macos-runner") | .spec.template.spec.domain.devices.disks[] | select(.name == "runner-info") | .cdrom.bus' "${MANIFEST}")" == "sata" ]] || fail "runner-info must be attached as a SATA CD-ROM for macOS"
+
+[[ "$(count AutoscalingRunnerSet kubevirt-macos)" == "1" ]] || fail "ARC macOS runner scale set is missing"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.minRunners' "${MANIFEST}")" == "0" ]] || fail "runner scale set must have minRunners zero"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.maxRunners' "${MANIFEST}")" == "1" ]] || fail "runner scale set must have maxRunners one"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.githubConfigUrl' "${MANIFEST}")" == "https://github.com/Vikaspogu/t3code" ]] || fail "macOS runner scale set must target t3code"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.spec.serviceAccountName' "${MANIFEST}")" == "kubevirt-actions-runner" ]] || fail "runner scale set must use the dedicated ServiceAccount"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.spec.containers[] | select(.name == "runner") | .env[] | select(.name == "KUBEVIRT_VM_TEMPLATE") | .value' "${MANIFEST}")" == "macos-runner" ]] || fail "runner scale set must target macos-runner template"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.spec.containers[] | select(.name == "runner") | .env[] | select(.name == "KAR_WAIT_TIMEOUT") | .value' "${MANIFEST}")" == "90m" ]] || fail "runner wait timeout must match release-orbit 90m timeout"
+
+[[ "$(yq ea -r '.applications."arc-kubevirt-macos-runner".annotations."argocd.argoproj.io/sync-wave"' "${APPLICATIONS}")" == "34" ]] || fail "macOS runner scale-set ArgoCD application must sync after the controller"
+
+printf 'PASS: ARC KubeVirt macOS runner template, hook policy, scale set, and ArgoCD registration render correctly\n'

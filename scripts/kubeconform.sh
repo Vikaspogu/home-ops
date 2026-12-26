@@ -79,6 +79,7 @@ validate_kustomization() {
   # Public schemas lag Rook v1.20.6 CephX keyType and gha-runner-scale-set 0.15 listenerConfig.
   [[ "${relative_path}" == "components/rook-ceph/rook-ceph-cluster" ]] && skip+=",CephCluster"
   [[ "${relative_path}" == "components/actions-runners/kubevirt-runner" ]] && skip+=",AutoscalingRunnerSet"
+  [[ "${relative_path}" == "components/actions-runners/kubevirt-macos-runner" ]] && skip+=",AutoscalingRunnerSet"
 
   WORKER_TMP="$(mktemp -d)"
   trap cleanup_worker EXIT
