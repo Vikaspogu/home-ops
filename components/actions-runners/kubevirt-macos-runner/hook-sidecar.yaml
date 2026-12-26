@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: macos-qemu-hook
+  namespace: actions-runners
+data:
+  onDefineDomain: |
+    #!/usr/bin/env python3
+    import argparse
+    import os
+    import sys
+    import xml.etree.ElementTree as ET
+
+    QEMU_NS = "http://libvirt.org/schemas/domain/qemu/1.0"
+    CPU_ARGS = (
+        "Haswell-noTSX,kvm=on,vendor=GenuineIntel,+invtsc,"
+        "vmware-cpuid-freq=on,+ssse3,+sse4.2,+popcnt,+avx,+avx2,+aes,+xsave,+xsaveopt,check"
+    )
+
+
+    def main() -> int:
+        parser = argparse.ArgumentParser(add_help=False)
+        parser.add_argument("--vmi", default="")
+        parser.add_argument("--domain", required=True)
+        args, _ = parser.parse_known_args()
+
+        osk = os.environ.get("MACOS_SMC_OSK", "").strip()
+        if not osk:
+            sys.stderr.write("macos-qemu-hook: MACOS_SMC_OSK env var is empty\n")
+            return 1
+
+        ET.register_namespace("qemu", QEMU_NS)
+        root = ET.fromstring(args.domain)
+
+        cmd_tag = "{%s}commandline" % QEMU_NS
+        arg_tag = "{%s}arg" % QEMU_NS
+        cmdline = root.find(cmd_tag)
+        if cmdline is None:
+            cmdline = ET.SubElement(root, cmd_tag)
+
+        existing = [el.attrib.get("value", "") for el in cmdline.findall(arg_tag)]
+        if not any(v.startswith("isa-applesmc,osk=") for v in existing):
+            for value in (
+                "-device",
+                "isa-applesmc,osk=" + osk,
+                "-smbios",
+                "type=2",
+                "-cpu",
+                CPU_ARGS,
+            ):
+                ET.SubElement(cmdline, arg_tag, {"value": value})
+
+        sys.stdout.write(ET.tostring(root, encoding="unicode"))
+        return 0
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
