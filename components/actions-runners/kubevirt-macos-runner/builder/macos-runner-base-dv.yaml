@@ -1,0 +1,19 @@
+# Promote finished macos-runner-build disk after macos-builder stops; delete any prior macos-runner-base PVC first.
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: macos-runner-base
+  namespace: actions-runners
+spec:
+  source:
+    pvc:
+      name: macos-runner-build
+      namespace: actions-runners
+  storage:
+    accessModes:
+      - ReadWriteOnce
+    volumeMode: Block
+    storageClassName: ceph-block
+    resources:
+      requests:
+        storage: 120Gi
