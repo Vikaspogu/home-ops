@@ -1,0 +1,68 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: macos-builder
+  namespace: actions-runners
+spec:
+  runStrategy: Manual
+  template:
+    spec:
+      terminationGracePeriodSeconds: 60
+      nodeSelector:
+        cpu-feature.node.kubevirt.io/avx2: "true"
+      domain:
+        machine:
+          type: q35
+        firmware:
+          bootloader:
+            efi:
+              secureBoot: false
+        cpu:
+          cores: 8
+          sockets: 1
+          threads: 1
+          model: Haswell-noTSX
+        devices:
+          disks:
+            - name: opencore
+              bootOrder: 1
+              disk:
+                bus: sata
+            - name: recovery
+              bootOrder: 2
+              disk:
+                bus: sata
+            - name: rootdisk
+              bootOrder: 3
+              disk:
+                bus: sata
+          inputs:
+            - name: tablet
+              type: tablet
+              bus: usb
+          interfaces:
+            - name: default
+              masquerade: {}
+              model: virtio
+        resources:
+          requests:
+            cpu: "4"
+            memory: 16Gi
+          limits:
+            cpu: "8"
+            memory: 16Gi
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: opencore
+          persistentVolumeClaim:
+            claimName: macos-opencore
+            readOnly: true
+        - name: recovery
+          persistentVolumeClaim:
+            claimName: macos-recovery
+            readOnly: true
+        - name: rootdisk
+          persistentVolumeClaim:
+            claimName: macos-runner-base
