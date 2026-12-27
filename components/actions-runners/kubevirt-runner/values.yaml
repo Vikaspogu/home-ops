@@ -44,7 +44,7 @@ template:
           - name: KAR_TELEMETRY_EXPORT_TYPE
             value: otlp
           - name: KAR_TELEMETRY_OTLP_ENDPOINT
-            value: http://alloy.observability.svc.cluster.local:4318
+            value: alloy.observability.svc.cluster.local:4318
         resources:
           requests:
             cpu: 100m
