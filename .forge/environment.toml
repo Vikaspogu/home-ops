@@ -1,5 +1,0 @@
-# Forge sandbox tools required by scripts/kubeconform.sh.
-[tools]
-helm = "4.2.4"
-kubeconform = "0.8.0"
-kustomize = "5.8.1"
