@@ -24,7 +24,7 @@ template:
     serviceAccountName: kubevirt-actions-runner
     containers:
       - name: runner
-        image: docker.io/electrocucaracha/kubevirt-actions-runner@sha256:5c4ecf8e489afbe9a215c2ecaf0fb4342d47dac935b538b9952fceb735a596e1
+        image: ghcr.io/electrocucaracha/kubevirt-actions-runner:master@sha256:96a1d4e87bb68c22b5b92f9e74b68290c8f975d75e58f72e581f801c0a4e392a
         command: []
         env:
           - name: KUBEVIRT_VM_TEMPLATE
