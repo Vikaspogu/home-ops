@@ -8,7 +8,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/wez/govee2mqtt
-          tag: 2025.01.04-2c39a50f
+          tag: 2026.03.25-ab9deb66
         envFrom:
           - secretRef:
               name: govee2mqtt
