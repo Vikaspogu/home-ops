@@ -110,11 +110,11 @@ function apply_crds() {
 
     local -r crds=(
         # renovate: datasource=github-releases depName=kubernetes-sigs/gateway-api
-        https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.4.0/experimental-install.yaml
+        https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.1/experimental-install.yaml
         # renovate: datasource=github-releases depName=prometheus-operator/prometheus-operator
-        https://github.com/prometheus-operator/prometheus-operator/releases/download/v0.86.1/stripped-down-crds.yaml
+        https://github.com/prometheus-operator/prometheus-operator/releases/download/v0.96.0/stripped-down-crds.yaml
         # renovate: datasource=github-releases depName=external-secrets/external-secrets
-        https://raw.githubusercontent.com/external-secrets/external-secrets/v0.20.3/deploy/crds/bundle.yaml
+        https://raw.githubusercontent.com/external-secrets/external-secrets/v3.0.0/deploy/crds/bundle.yaml
     )
 
     for crd in "${crds[@]}"; do
