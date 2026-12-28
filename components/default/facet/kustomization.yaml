@@ -13,5 +13,5 @@ helmCharts:
     releaseName: facet
     namespace: default
     repo: oci://ghcr.io/bjw-s-labs/helm
-    version: "5.4.0"
+    version: "5.5.2"
     valuesFile: values.yaml
