@@ -306,13 +306,14 @@ repoServer:
   initContainers:
     - name: install-ksops-generator
       resources: {}
-      image: alpine:latest
+      image: alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
       command: ["/bin/sh", "-c"]
       args:
         - |
           set -eux
           apk add --no-cache ca-certificates curl tar
-          curl -fsSL -o ksops.tar.gz https://github.com/viaduct-ai/kustomize-sops/releases/download/v4.4.0/ksops_4.4.0_Linux_x86_64.tar.gz
+          curl -fsSL -o ksops.tar.gz https://github.com/viaduct-ai/kustomize-sops/releases/download/v4.5.1/ksops_4.5.1_Linux_x86_64.tar.gz
+          echo "9641e03a301bf2fc4b98d0e837a0351e1ca443ecd7a68b25e6af2149fbb2ef30  ksops.tar.gz" | sha256sum -c -
           tar -C /ksops-generator -xzf ksops.tar.gz ksops
           chmod +x /ksops-generator/ksops
       volumeMounts:
