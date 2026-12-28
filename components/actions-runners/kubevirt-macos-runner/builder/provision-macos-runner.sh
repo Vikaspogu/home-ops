@@ -5,8 +5,8 @@ set -euo pipefail
 
 RUNNER_USER="${RUNNER_USER:-runner}"
 RUNNER_HOME="/Users/${RUNNER_USER}"
-RUNNER_VERSION="2.336.0"
-RUNNER_SHA256="f79c43232761ca495fc18df550bb2865aa99984b37c173c0aa1f8c09d0d548fe"
+RUNNER_VERSION="2.339.1"
+RUNNER_SHA256="f959dbe3ace5e5a606cddbdd3ea71f0fedaffcb9b65e1d1e12732a4282287c35"
 XCODE_APP="/Applications/Xcode_26.3.app"
 XCODE_XIP="${XCODE_XIP:-${RUNNER_HOME}/Downloads/Xcode_26.3_Universal.xip}"
 
