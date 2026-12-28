@@ -22,10 +22,10 @@ jobs:
     name: Kubeconform
     runs-on: ${{ github.event_name == 'workflow_dispatch' && 'kubevirt' || 'ubuntu-24.04' }}
     env:
-      HELM_VERSION: v4.2.4
+      HELM_VERSION: v4.3.3
       KUBECONFORM_VERSION: v0.8.0
-      KUSTOMIZE_VERSION: v5.8.1
-      YQ_VERSION: v4.53.6
+      KUSTOMIZE_VERSION: v5.8.3
+      YQ_VERSION: v4.55.1
     if: >-
       github.event_name == 'pull_request' ||
       github.event_name == 'workflow_dispatch' ||
@@ -63,21 +63,21 @@ jobs:
           curl --fail --location --retry 3 \
             "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2F${KUSTOMIZE_VERSION}/kustomize_${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
             --output "${tmp}/kustomize.tar.gz"
-          echo "029a7f0f4e1932c52a0476cf02a0fd855c0bb85694b82c338fc648dcb53a819d  ${tmp}/kustomize.tar.gz" | sha256sum --check
+          echo "cb9e31198d3f63b44848bd0afc4c8efc56e6cfef9c93a4a39a211940e6decd61  ${tmp}/kustomize.tar.gz" | sha256sum --check
           tar -xzf "${tmp}/kustomize.tar.gz" -C "${tmp}"
           sudo install -m 0755 "${tmp}/kustomize" /usr/local/bin/kustomize
 
           curl --fail --location --retry 3 \
             "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz" \
             --output "${tmp}/helm.tar.gz"
-          echo "c306b46f719b0a4da32d0f78ee21bf90ce8d602f15b22ab753f0674d1670a7f3  ${tmp}/helm.tar.gz" | sha256sum --check
+          echo "6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656  ${tmp}/helm.tar.gz" | sha256sum --check
           tar -xzf "${tmp}/helm.tar.gz" -C "${tmp}"
           sudo install -m 0755 "${tmp}/linux-amd64/helm" /usr/local/bin/helm
 
           curl --fail --location --retry 3 \
             "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64.tar.gz" \
             --output "${tmp}/yq.tar.gz"
-          echo "38b907b21b1b04327fb9481c595331d925a67c6ee1aabd0ef419d0b7d12dfb3d  ${tmp}/yq.tar.gz" | sha256sum --check
+          echo "9712220c831772cd6f82598900dafb30542ba525d0345d8b0b7eda5fe7bd12ee  ${tmp}/yq.tar.gz" | sha256sum --check
           tar -xzf "${tmp}/yq.tar.gz" -C "${tmp}"
           sudo install -m 0755 "${tmp}/yq_linux_amd64" /usr/local/bin/yq
 
