@@ -4,10 +4,105 @@ controllers:
     containers:
       app:
         image:
-          repository: ghcr.io/frooodle/s-pdf
-          tag: 0.18.1
+          repository: ghcr.io/stirling-tools/stirling-pdf
+          tag: 3.6.3@sha256:140fb187a1a4d6b3fc2d10713c24c52eced6f0898743ce277a77d14ca57d8667
+        # Skip root-only /usr/local/bin symlink setup in init-without-ocr.sh so container runs non-root with readOnlyRootFilesystem.
+        command:
+          - tini
+          - --
+          - /bin/bash
+          - -c
+          - |
+            set -euo pipefail
+            export TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+            sed 's|ln -sf /scripts/stirling-diagnostics\.sh .*|:|' /scripts/init-without-ocr.sh > /tmp/init-without-ocr.sh
+            exec /bin/bash /tmp/init-without-ocr.sh
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/info/status
+                port: 8080
+              periodSeconds: 5
+              timeoutSeconds: 5
+              failureThreshold: 30
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/info/status
+                port: 8080
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 3
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/info/status
+                port: 8080
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 2Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+    pod:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
 service:
   app:
     ports:
       http:
         port: 8080
+persistence:
+  tmp:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+  configs:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /configs
+  logs:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /logs
+  custom-files:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /customFiles
+  pipeline:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /pipeline
+  storage:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /storage
+  home:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /home/stirlingpdfuser
