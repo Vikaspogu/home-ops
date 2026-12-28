@@ -39,7 +39,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/searxng/searxng
-          tag: 2026.12.12-24d2ed53d
+          tag: 2026.12.26-34c191342
         env:
           SEARXNG_SETTINGS_PATH: /runtime-config/settings.yml
         probes:
