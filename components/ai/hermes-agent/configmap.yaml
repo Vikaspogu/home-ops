@@ -249,7 +249,7 @@ data:
       # ArgoCD envsub preserves the inner POD_IP for Hermes to expand at runtime.
       host: ${POD_IP-${POD_IP}}
       port: 9120
-      # Required behind the reverse proxy for Hermes origin checks; HTTPRoute intentionally exposes only /api/ws and /api/webapp/socket-ticket.
+      # Required behind the reverse proxy for Hermes origin checks; HTTPRoute intentionally exposes only /api/ws, /api/webapp/socket-ticket, and /api/fs/download.
       public_url: https://hermes-webapp.${CLUSTER_DOMAIN}
     gateway:
       # Upstream default "pair" DMs strangers a pairing code; "decline" sends one polite refusal then goes silent.
