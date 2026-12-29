@@ -41,7 +41,7 @@ spec:
       namespace: ${GATEWAY_NAMESPACE}
       sectionName: https
   hostnames: ["hermes-webapp.${CLUSTER_DOMAIN}"]
-  # Expose only the WebSocket + ticket endpoints for headless clients (T3 Code); the browser UI lives on hermes.${CLUSTER_DOMAIN}.
+  # Expose only the WebSocket, ticket, and file download endpoints for headless clients (T3 Code); the browser UI lives on hermes.${CLUSTER_DOMAIN}.
   rules:
     - matches:
         - path:
@@ -50,6 +50,9 @@ spec:
         - path:
             type: Exact
             value: /api/webapp/socket-ticket
+        - path:
+            type: Exact
+            value: /api/fs/download
       backendRefs:
         - name: hermes-agent
           port: 9120
