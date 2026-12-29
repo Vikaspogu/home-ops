@@ -395,10 +395,10 @@
     },
     {
       "customType": "regex",
-      "description": "Process Rook-Ceph csi.cephcsi image tag",
-      "managerFilePatterns": ["/^components/rook-ceph/rook-ceph-app/values\\.yaml$/"],
+      "description": "Process CephCSI imageSet pin in ceph-csi-drivers",
+      "managerFilePatterns": ["/^components/rook-ceph/ceph-csi-drivers/kustomization\\.yaml$/"],
       "matchStrings": [
-        "cephcsi:\\s*\\n\\s*repository:\\s*(?<depName>quay\\.io/cephcsi/cephcsi)\\s*\\n\\s*tag:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+        "plugin=(?<depName>quay\\.io/cephcsi/cephcsi):(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
       ],
       "datasourceTemplate": "docker"
     }
