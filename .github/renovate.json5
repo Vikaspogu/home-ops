@@ -35,6 +35,9 @@
   "mise": {
     "fileMatch": ["(^|/)\\.mise\\.toml$"]
   },
+  "pre-commit": {
+    "enabled": true
+  },
   // commit message topics
   "commitMessageTopic": "{{depName}}",
   "commitMessageExtra": "to {{newVersion}}",
@@ -48,10 +51,59 @@
       "allowedVersions": ["v2.18.0"]
     },
     {
-      description: ["Pin viaductoss/ksops to v4.3.3"],
-      matchDatasources: ["docker"],
-      matchPackageNames: ["viaductoss/ksops"],
-      allowedVersions: ["v4.3.3"],
+      "description": ["Keep CloudNativePG PostgreSQL on major 17 with manual approval"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "allowedVersions": "<18.0.0",
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": ["Keep CephCSI on v3.17.x for x86-64-v2 KubeVirt node compatibility"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["quay.io/cephcsi/cephcsi"],
+      "allowedVersions": "<3.18.0",
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": ["Group KubeVirt operator and sidecar-shim pins with manual approval"],
+      "groupName": "KubeVirt",
+      "matchPackageNames": ["kubevirt/kubevirt", "quay.io/kubevirt/sidecar-shim"],
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": ["Require manual approval for KubeVirt CDI operator updates"],
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": ["kubevirt/containerized-data-importer"],
+      "automerge": false,
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": ["Disable digest automerge for mutable piped-frontend latest tag"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["1337kavin/piped-frontend"],
+      "automerge": false
+    },
+    {
+      "description": ["Disable automerge for SHA-256 checksum-pinned GitHub release binaries"],
+      "matchDatasources": ["github-releases"],
+      "matchPackageNames": [
+        "helm/helm",
+        "kubernetes-sigs/kustomize",
+        "mikefarah/yq",
+        "yannh/kubeconform",
+        "viaduct-ai/kustomize-sops",
+        "actions/runner"
+      ],
+      "automerge": false
+    },
+    {
+      "description": ["Use CalVer+SHA regex versioning for govee2mqtt and searxng"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/wez/govee2mqtt", "ghcr.io/searxng/searxng"],
+      "versioning": "regex:^(?<major>\\d{4})\\.(?<minor>\\d{2})\\.(?<patch>\\d{2})-[0-9a-f]+$"
     },
     {
       "description": ["Talos Group"],
@@ -222,6 +274,133 @@
       ],
       "datasourceTemplate": "{{#if datasource}}{{{datasource}}}{{else}}docker{{/if}}",
       "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Process annotated YAML list GitHub URLs (barman-cloud CRD, etc.)",
+      "managerFilePatterns": ["/^components/.+/kustomization\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\n\\s*-\\s+https://(?:raw\\.githubusercontent\\.com|github\\.com)/[^/]+/[^/]+/(?:refs/tags/|releases/download/)?(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/"
+      ],
+      "datasourceTemplate": "{{#if datasource}}{{{datasource}}}{{else}}github-releases{{/if}}",
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Process Kustomize remote GitHub release manifests (agent-sandbox, CDI, KubeVirt)",
+      "managerFilePatterns": [
+        "/^components/ai/agent-sandbox/kustomization\\.yaml$/",
+        "/^components/kubevirt/cdi-operator/kustomization\\.yaml$/",
+        "/^components/kubevirt/operator/kustomization\\.yaml$/"
+      ],
+      "matchStrings": [
+        "-\\s+https://github\\.com/(?<depName>kubernetes-sigs/agent-sandbox|kubevirt/containerized-data-importer|kubevirt/kubevirt)/releases/download/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/"
+      ],
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Process annotated bootstrap CRD URLs in scripts/bootstrap-apps.sh",
+      "managerFilePatterns": ["/^scripts/bootstrap-apps\\.sh$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*https://github\\.com/[^/]+/[^/]+/releases/download/(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/",
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n\\s*https://raw\\.githubusercontent\\.com/[^/]+/[^/]+/(?:refs/tags/)?(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)/"
+      ],
+      "datasourceTemplate": "{{{datasource}}}"
+    },
+    {
+      "customType": "regex",
+      "description": "Process CloudNativePG PostgreSQL imageName fields",
+      "managerFilePatterns": [
+        "/^clusters/talos/apps/default/(?:cloudnative|pgvector)-cluster/cluster\\.yaml$/"
+      ],
+      "matchStrings": [
+        "imageName:\\s*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[0-9]+\\.[0-9]+-(?:minimal|standard)-trixie)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Process ksops release URL in ArgoCD initContainer",
+      "managerFilePatterns": ["/^components/argo-system/argo-cd/values\\.yaml$/"],
+      "matchStrings": [
+        "https://github\\.com/viaduct-ai/kustomize-sops/releases/download/v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/",
+        "/ksops_(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)_Linux_x86_64\\.tar\\.gz"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "viaduct-ai/kustomize-sops",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Process GitHub Actions runner binary versions in KubeVirt runner templates",
+      "managerFilePatterns": [
+        "/^components/actions-runners/kubevirt-runner/vm-template\\.yaml$/",
+        "/^components/actions-runners/kubevirt-macos-runner/builder/provision-macos-runner\\.sh$/"
+      ],
+      "matchStrings": [
+        "https://github\\.com/actions/runner/releases/download/v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)/",
+        "/actions-runner-linux-x64-(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\.tar\\.gz",
+        "RUNNER_VERSION=\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "actions/runner",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Process Helm version in kubeconform workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/kubeconform\\.yml$/"],
+      "matchStrings": ["HELM_VERSION:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "helm/helm"
+    },
+    {
+      "customType": "regex",
+      "description": "Process kubeconform version in kubeconform workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/kubeconform\\.yml$/"],
+      "matchStrings": ["KUBECONFORM_VERSION:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "yannh/kubeconform"
+    },
+    {
+      "customType": "regex",
+      "description": "Process yq version in kubeconform workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/kubeconform\\.yml$/"],
+      "matchStrings": ["YQ_VERSION:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "mikefarah/yq"
+    },
+    {
+      "customType": "regex",
+      "description": "Process kustomize version in kubeconform workflow",
+      "managerFilePatterns": ["/^\\.github/workflows/kubeconform\\.yml$/"],
+      "matchStrings": ["KUSTOMIZE_VERSION:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "kubernetes-sigs/kustomize",
+      "extractVersionTemplate": "^kustomize/(?<version>v[0-9]+\\.[0-9]+\\.[0-9]+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Process synchronized KubeVirt sidecar-shim digest pins",
+      "managerFilePatterns": [
+        "/^components/kubevirt/operator/hook-sidecar-policy\\.yaml$/",
+        "/^components/actions-runners/kubevirt-macos-runner/mutating-admission-policy\\.yaml$/",
+        "/^components/actions-runners/kubevirt-macos-runner/test-rendered-manifest\\.sh$/"
+      ],
+      "matchStrings": [
+        "(?<depName>quay\\.io/kubevirt/sidecar-shim):(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)@(?<currentDigest>sha256:[0-9a-f]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Process Rook-Ceph csi.cephcsi image tag",
+      "managerFilePatterns": ["/^components/rook-ceph/rook-ceph-app/values\\.yaml$/"],
+      "matchStrings": [
+        "cephcsi:\\s*\\n\\s*repository:\\s*(?<depName>quay\\.io/cephcsi/cephcsi)\\s*\\n\\s*tag:\\s*(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
     }
   ]
 }
