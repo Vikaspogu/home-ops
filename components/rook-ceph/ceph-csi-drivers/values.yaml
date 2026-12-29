@@ -17,7 +17,7 @@ drivers:
     fsGroupPolicy: File
     snapshotPolicy: volumeSnapshot
     imageSet:
-      name: rook-csi-operator-image-set-configmap
+      name: ceph-csi-image-set
     nodePlugin:
       kubeletDirPath: /var/lib/kubelet
       priorityClassName: system-node-critical
@@ -91,7 +91,7 @@ drivers:
     fsGroupPolicy: File
     snapshotPolicy: volumeGroupSnapshot
     imageSet:
-      name: rook-csi-operator-image-set-configmap
+      name: ceph-csi-image-set
     nodePlugin:
       kubeletDirPath: /var/lib/kubelet
       priorityClassName: system-node-critical

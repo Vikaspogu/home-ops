@@ -1,0 +1,9 @@
+---
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - path: spec/imageSet/name
+        group: csi.ceph.io
+        version: v1
+        kind: Driver
