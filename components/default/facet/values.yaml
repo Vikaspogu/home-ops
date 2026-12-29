@@ -21,7 +21,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/ncoevoet/facet
-          tag: 1.35.0-cuda@sha256:4808a383c77a99e6c1e9cd0727f5cb08cd1e87335722b84c6049ad0b7603e8c1
+          tag: 1.36.0-cuda@sha256:da15858e5edfd280094496f8d8fb5090829badbb8345e38b053cd186dd8a6c43
         # Keep credentials and session keys in memory. Restarts reset sessions and settings, while reviews stay in SQLite.
         command: ["python", "-c"]
         args:
