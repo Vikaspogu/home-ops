@@ -28,7 +28,7 @@ count() {
 [[ "$(count MutatingAdmissionPolicy kubevirt-macos-hook-osk-env)" == "0" ]] || fail "unused OSK env MutatingAdmissionPolicy should be removed"
 [[ "$(count MutatingAdmissionPolicyBinding kubevirt-macos-hook-osk-env)" == "0" ]] || fail "unused OSK env MutatingAdmissionPolicyBinding should be removed"
 
-pinned_sidecar='quay.io/kubevirt/sidecar-shim:v1.9.0@sha256:8eb25c016c09366ea4b2bbd524dfbb4872184a9aea67cc34c60ff78a11cb2661'
+pinned_sidecar='quay.io/kubevirt/sidecar-shim:v1.10.0@sha256:93d211a7de2a1e47a45da63ec8ea93ef8e84ae2fb6bf2de07f310e7093fa6891'
 sidecar_expr="$(yq ea -r 'select(.kind == "MutatingAdmissionPolicy" and .metadata.name == "kubevirt-macos-hook-sidecar") | .spec.mutations[0].applyConfiguration.expression' "${MANIFEST}")"
 grep -qF 'hooks.kubevirt.io/hookSidecars' <<<"${sidecar_expr}" || fail "kubevirt-macos-hook-sidecar must inject hooks.kubevirt.io/hookSidecars"
 grep -qF "${pinned_sidecar}" <<<"${sidecar_expr}" || fail "kubevirt-macos-hook-sidecar must pin sidecar-shim by digest"
