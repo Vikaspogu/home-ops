@@ -242,7 +242,7 @@ data:
         oauth:
           client_id: "${TREK_OAUTH_CLIENT_ID}"
           client_secret: "${TREK_OAUTH_CLIENT_SECRET}"
-      # T3 Code MCP uses OAuth 2.1 PKCE with Dynamic Client Registration; allowlist matches the Auto grant (orchestration:read + orchestration:operate) and omits full-access environment/project-admin tools.
+      # T3 Code MCP uses OAuth 2.1 PKCE with Dynamic Client Registration; Full-access grant enables run_scheduled_task_now while tools.include keeps environment and project-admin tools excluded.
       t3:
         url: "https://t3-orbit.${CLUSTER_DOMAIN}/mcp"
         auth: oauth
@@ -253,6 +253,7 @@ data:
             - list_scheduled_tasks
             - schedule_task
             - delete_scheduled_task
+            - run_scheduled_task_now
             - t3_thread_list
             - t3_thread_read
             - t3_thread_search
