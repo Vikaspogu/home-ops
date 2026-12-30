@@ -14,14 +14,16 @@ deschedulerPolicy:
                 - FailedBarePods
         - name: LowNodeUtilization
           args:
+            evictableNamespaces:
+              exclude:
+                - actions-runners
+                - actions-runner-system
             thresholds:
               cpu: 40
               memory: 65
-              pods: 40
             targetThresholds:
               cpu: 75
               memory: 80
-              pods: 70
         - name: RemoveFailedPods
           args:
             reasons:

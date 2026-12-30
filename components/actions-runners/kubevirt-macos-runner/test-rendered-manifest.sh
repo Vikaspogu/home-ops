@@ -99,6 +99,8 @@ rm -f -- "${hook_script}"
 [[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.spec.serviceAccountName' "${MANIFEST}")" == "kubevirt-actions-runner" ]] || fail "runner scale set must use the dedicated ServiceAccount"
 [[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.spec.containers[] | select(.name == "runner") | .env[] | select(.name == "KUBEVIRT_VM_TEMPLATE") | .value' "${MANIFEST}")" == "macos-runner" ]] || fail "runner scale set must target macos-runner template"
 [[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.spec.containers[] | select(.name == "runner") | .env[] | select(.name == "KAR_WAIT_TIMEOUT") | .value' "${MANIFEST}")" == "90m" ]] || fail "runner wait timeout must match release-orbit 90m timeout"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.template.metadata.annotations."descheduler.alpha.kubernetes.io/prefer-no-eviction"' "${MANIFEST}")" == "true" ]] || fail "macOS runner pods must opt out of descheduler eviction"
+[[ "$(yq ea -r 'select(.kind == "AutoscalingRunnerSet" and .metadata.name == "kubevirt-macos") | .spec.listenerTemplate.metadata.annotations."descheduler.alpha.kubernetes.io/prefer-no-eviction"' "${MANIFEST}")" == "true" ]] || fail "macOS runner listener pods must opt out of descheduler eviction"
 
 [[ "$(yq ea -r '.applications."arc-kubevirt-macos-runner".annotations."argocd.argoproj.io/sync-wave"' "${APPLICATIONS}")" == "34" ]] || fail "macOS runner scale-set ArgoCD application must sync after the controller"
 

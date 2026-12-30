@@ -9,6 +9,9 @@ minRunners: 0
 maxRunners: 1
 
 listenerTemplate:
+  metadata:
+    annotations:
+      descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
   spec:
     containers:
       - name: listener
@@ -20,6 +23,9 @@ listenerTemplate:
             memory: 256Mi
 
 template:
+  metadata:
+    annotations:
+      descheduler.alpha.kubernetes.io/prefer-no-eviction: "true"
   spec:
     serviceAccountName: kubevirt-actions-runner
     containers:
