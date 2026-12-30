@@ -21,8 +21,8 @@ controllers:
     containers:
       app:
         image:
-          repository: 1337kavin/piped
-          tag: latest@sha256:7747e19ee501c0a3afa94dd3d6e982dd4247f1babe03fb515b4a0f0b87f82b2e
+          repository: ghcr.io/spendable1569/piped-backend
+          tag: beta@sha256:3840697c27660e9fe7b0512ab141aa753eade2e703ffd7d5a91c90c68a26d72b
         probes:
           liveness:
             enabled: true
