@@ -87,6 +87,12 @@
       "automerge": false
     },
     {
+      "description": ["Disable digest automerge for third-party piped-backend beta tag"],
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/spendable1569/piped-backend"],
+      "automerge": false
+    },
+    {
       "description": ["Disable automerge for SHA-256 checksum-pinned GitHub release binaries"],
       "matchDatasources": ["github-releases"],
       "matchPackageNames": [
