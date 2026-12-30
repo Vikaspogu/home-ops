@@ -38,6 +38,12 @@ controllers:
           GITEA__SERVER__ROOT_URL: "https://gitea.${CLUSTER_DOMAIN}"
           GITEA__SERVER__SSH_DOMAIN: "ssh.${CLUSTER_DOMAIN}"
           GITEA__SERVER__SSH_PORT: 2222
+          # Allow Gitea webhooks to reach DGX Spark on private LAN port 9120 under Gitea v29's [egress] policy engine.
+          GITEA__egress__MODE: "lax"
+          GITEA__egress_0x2E_scopes_0x2E_webhook_0x2E_allow_0x2E_spark__DOMAINS: "spark.a113.internal"
+          GITEA__egress_0x2E_scopes_0x2E_webhook_0x2E_allow_0x2E_spark__CIDRS: "10.30.10.86/32"
+          GITEA__egress_0x2E_scopes_0x2E_webhook_0x2E_allow_0x2E_spark__RESOLVE_CIDRS: "10.30.10.86/32"
+          GITEA__egress_0x2E_scopes_0x2E_webhook_0x2E_allow_0x2E_spark__PORTS: "9120"
         securityContext:
           allowPrivilegeEscalation: false
           # mkdir: can't create directory '/tmp/gitea': Read-only file system
