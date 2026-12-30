@@ -96,7 +96,7 @@ nodes:
     ipAddress: "10.30.30.24"
     installDiskSelector:
       model: "Samsung SSD 970 EVO 250GB"
-    talosImageURL: factory.talos.dev/installer/13f30e2a2ec28774518ed9d8882464b2eb0493fa3ba523005b56383464910f73
+    talosImageURL: factory.talos.dev/installer/cb2cef0359b66e89662a0c774d693e6b21f414d3beb41a162442d3e3f03cef38
     controlPlane: false
     patches:
       - "@./patches/k8s-4-dell/user-volumes.yaml"
@@ -113,7 +113,7 @@ nodes:
           officialExtensions:
             - siderolabs/kata-containers
             - siderolabs/nfsrahead
-            - siderolabs/nonfree-kmod-nvidia-lts
+            - siderolabs/nvidia-open-gpu-kernel-modules-lts
             - siderolabs/nvidia-container-toolkit-lts
             - siderolabs/intel-ucode
     networkInterfaces:
