@@ -242,6 +242,19 @@ data:
         oauth:
           client_id: "${TREK_OAUTH_CLIENT_ID}"
           client_secret: "${TREK_OAUTH_CLIENT_SECRET}"
+      # T3 Code MCP uses OAuth 2.1 PKCE with Dynamic Client Registration; omit redirect_port so the Hermes dashboard can complete browser consent.
+      t3:
+        url: "https://t3-orbit.${CLUSTER_DOMAIN}/mcp"
+        auth: oauth
+        ssl_verify: true
+        enabled: true
+        tools:
+          include:
+            - list_scheduled_tasks
+            - t3_thread_list
+            - t3_thread_read
+            - t3_thread_search
+            - t3_project_list
     web:
       search_backend: searxng
     webapp:
@@ -288,6 +301,7 @@ data:
         - ivan_obsidian
         - ivan_paperless
         - ivan_synology
+        - mcp-t3
         - mcp-trek
         - memory
         - messaging
