@@ -150,7 +150,7 @@ controllers:
       app:
         image:
           repository: 1337kavin/piped-proxy
-          tag: latest@sha256:6929f060dac62c351e91a58cc19fab09d00757e79940ea3f2864a0671aa00f90
+          tag: latest@sha256:d823a5f84ad9a842da40eda985085a0d58d9c42ecaf30c870a95b95765fa54af
         command:
           - /app/piped-proxy
         probes:
