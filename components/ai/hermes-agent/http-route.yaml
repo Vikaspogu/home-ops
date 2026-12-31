@@ -41,7 +41,8 @@ spec:
       namespace: ${GATEWAY_NAMESPACE}
       sectionName: https
   hostnames: ["hermes-webapp.${CLUSTER_DOMAIN}"]
-  # Expose only the WebSocket, ticket, and file download endpoints for headless clients (T3 Code); the browser UI lives on hermes.${CLUSTER_DOMAIN}.
+  # Keep the browser UI on hermes.${CLUSTER_DOMAIN}. Only expose the routes T3 Code needs.
+  # The managed reader returns the resolved path so T3 can verify it before saving a delivery.
   rules:
     - matches:
         - path:
@@ -53,6 +54,10 @@ spec:
         - path:
             type: Exact
             value: /api/fs/download
+        - path:
+            type: Exact
+            value: /api/files/read
+          method: GET
       backendRefs:
         - name: hermes-agent
           port: 9120
