@@ -13,5 +13,5 @@ helmCharts:
     namespace: observability
     repo: oci://ghcr.io/prometheus-community/charts
     includeCRDs: true
-    version: 96.14.2
+    version: 97.0.0
     valuesFile: values.yaml
