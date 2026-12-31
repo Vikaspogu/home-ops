@@ -228,7 +228,6 @@ data:
     plugins:
       enabled:
         - ivan-personal
-        - paperless-approval
         - disk-cleanup
         - rtk-rewrite
         - web/searxng
@@ -329,7 +328,6 @@ data:
         - session_search
     known_plugin_toolsets:
       cli: &known-plugin-toolsets
-        - paperless-approval
         - ivan_bartender
         - ivan_books
         - ivan_budget
