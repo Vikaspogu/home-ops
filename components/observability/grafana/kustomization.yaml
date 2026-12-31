@@ -10,5 +10,5 @@ helmCharts:
     releaseName: grafana
     namespace: observability
     repo: oci://ghcr.io/grafana-community/helm-charts
-    version: 15.7.1
+    version: 15.8.0
     valuesFile: values.yaml
