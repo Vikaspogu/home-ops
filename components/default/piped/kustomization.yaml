@@ -4,6 +4,13 @@ resources:
   - ./externalsecret.yaml
   - ./http-route.yaml
 
+configMapGenerator:
+  - name: piped-stream-retry-proxy
+    files:
+      - stream-retry-proxy.py=./stream-retry-proxy.py
+generatorOptions:
+  disableNameSuffixHash: true
+
 helmCharts:
   - name: app-template
     releaseName: piped
